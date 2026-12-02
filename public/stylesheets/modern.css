@@ -1,1 +1,606 @@
-:ROOT_CSS:
+/* ==========================================================================
+   GeoInao - Refonte "Light SaaS" (interface moderne et dynamique)
+   Feuille de style chargée en DERNIER : elle surcharge le thème Inspinia
+   sans toucher au fonctionnement de l'application.
+   ========================================================================== */
+
+:root {
+  --gi-primary: #4f46e5;
+  --gi-primary-dark: #4338ca;
+  --gi-primary-soft: #eef2ff;
+  --gi-accent: #6366f1;
+  --gi-success: #10b981;
+  --gi-danger: #ef4444;
+  --gi-warning: #f59e0b;
+  --gi-ink: #1e293b;
+  --gi-muted: #64748b;
+  --gi-bg: #f6f7fb;
+  --gi-surface: #ffffff;
+  --gi-border: #e2e8f0;
+  --gi-radius: 14px;
+  --gi-radius-sm: 10px;
+  --gi-shadow-sm: 0 1px 3px rgba(30, 41, 59, 0.08);
+  --gi-shadow: 0 8px 24px rgba(30, 41, 59, 0.12);
+  --gi-shadow-lg: 0 16px 48px rgba(30, 41, 59, 0.18);
+  --gi-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   Base : typographie, fond, transitions globales (aspect "dynamique")
+   -------------------------------------------------------------------------- */
+
+html, body {
+  font-family: var(--gi-font);
+  background: var(--gi-bg);
+  color: var(--gi-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body, .gray-bg, #page-wrapper.gray-bg {
+  background: var(--gi-bg) !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--gi-font);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--gi-ink);
+}
+
+a { color: var(--gi-primary); }
+a:hover, a:focus { color: var(--gi-primary-dark); }
+
+button, .btn {
+  font-family: var(--gi-font);
+  transition: all .2s ease;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 8px;
+  border: 2px solid var(--gi-bg);
+}
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Animations réutilisables */
+@keyframes gi-fade-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes gi-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* --------------------------------------------------------------------------
+   Barre de navigation : fond blanc, ombre douce, logo aéré
+   -------------------------------------------------------------------------- */
+
+#wrapper .row.border-bottom {
+  border-bottom: 1px solid var(--gi-border) !important;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--gi-shadow-sm);
+}
+
+nav.navbar.navbar-static-top {
+  min-height: 64px;
+  margin: 0;
+  background: transparent;
+}
+
+.navbar-header, .navbar-brand {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 8px;
+}
+
+.navbar-brand img.logoInao {
+  height: 38px;
+  transition: transform .25s ease;
+}
+.navbar-brand:hover img.logoInao { transform: scale(1.05); }
+
+/* Bouton "menu" latéral : pastille ronde discrète */
+.nav.navbar-top-links li a {
+  color: var(--gi-muted);
+  border-radius: 12px;
+  transition: all .2s ease;
+}
+.nav.navbar-top-links li a:hover,
+.nav.navbar-top-links li a:focus {
+  color: var(--gi-primary);
+  background: var(--gi-primary-soft);
+}
+.nav.navbar-top-links > li > a:hover,
+.nav.navbar-top-links > li > a:focus {
+  background: var(--gi-primary-soft) !important;
+}
+
+li.menu-desktop a i.fa-tasks {
+  font-size: 22px !important;
+  vertical-align: middle;
+}
+
+.right-sidebar-toggle {
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   Barre de recherche : pilule centrée, ombre, anneau focus
+   -------------------------------------------------------------------------- */
+
+.searchGroup1 { padding-top: 12px; }
+
+.inputSearch1 {
+  border-radius: 999px !important;
+  box-shadow: var(--gi-shadow);
+  overflow: hidden;
+  background: var(--gi-surface);
+  border: 1px solid var(--gi-border);
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+.inputSearch1:focus-within {
+  border-color: var(--gi-accent);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15), var(--gi-shadow);
+}
+
+.inputSearch1 input.form-control, .inputSearch input.form-control {
+  border: 0 !important;
+  box-shadow: none !important;
+  height: 42px;
+  font-size: 14px;
+  border-radius: 999px 0 0 999px !important;
+  background: transparent;
+}
+.inputSearch1 input.form-control::placeholder, .inputSearch input.form-control::placeholder {
+  color: #94a3b8;
+}
+
+.inputSearch1 .input-group-btn .btn {
+  height: 42px;
+  border-radius: 0 999px 999px 0 !important;
+  background: var(--gi-primary) !important;
+  border: 0 !important;
+  color: #fff;
+  padding: 0 16px;
+  box-shadow: none;
+}
+.inputSearch1 .input-group-btn .btn:hover {
+  background: var(--gi-primary-dark) !important;
+  transform: translateY(-1px);
+}
+
+/* Menu déroulant typeahead : cartes flottantes arrondies */
+.tt-menu, .tt-dropdown-menu {
+  border-radius: var(--gi-radius) !important;
+  border: 1px solid var(--gi-border) !important;
+  box-shadow: var(--gi-shadow) !important;
+  padding: 6px !important;
+  margin-top: 6px !important;
+  animation: gi-fade-in-up .18s ease;
+}
+.tt-suggestion {
+  border-radius: var(--gi-radius-sm) !important;
+  padding: 8px 12px !important;
+  transition: background .15s ease;
+}
+.tt-suggestion:hover, .tt-suggestion.tt-cursor {
+  background: var(--gi-primary-soft) !important;
+  color: var(--gi-primary-dark) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Barre d'outils de la carte (.ol-control) : pilule flottante blanche
+   Les boutons #mesureur / #supprimeur y sont déplacés par moduleView.js.
+   -------------------------------------------------------------------------- */
+
+.ol-control {
+  background: var(--gi-surface) !important;
+  border: 1px solid var(--gi-border) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--gi-shadow);
+  padding: 6px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.ol-control:hover { box-shadow: var(--gi-shadow-lg); }
+
+.ol-control button {
+  width: 42px !important;
+  height: 42px !important;
+  margin: 2px 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--gi-muted) !important;
+  font-size: 17px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0 !important;
+  outline: none;
+  transition: all .2s ease;
+}
+.ol-control button:hover {
+  background: var(--gi-primary-soft) !important;
+  color: var(--gi-primary) !important;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Bouton "mesure d'aire" : pastille indigo */
+#mesureur {
+  background: var(--gi-primary) !important;
+  color: #fff !important;
+  border: 0;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
+  margin-top: 4px !important;
+}
+#mesureur:hover {
+  background: var(--gi-primary-dark) !important;
+  color: #fff !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.5);
+}
+#mesureur i { color: #fff; }
+
+/* Bouton "supprimer" : neutre, rouge au survol */
+#supprimeur {
+  background: transparent !important;
+  color: var(--gi-muted) !important;
+  margin-top: 4px !important;
+}
+#supprimeur:hover {
+  background: #fee2e2 !important;
+  color: var(--gi-danger) !important;
+  transform: translateY(-2px);
+}
+#supprimeur i { color: inherit; }
+
+/* Attribution IGN : petite pilule discrète */
+.ol-attribution {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--gi-border) !important;
+  box-shadow: var(--gi-shadow-sm);
+  padding: 2px 10px !important;
+}
+.ol-attribution ul { margin: 0; }
+.ol-attribution a { color: var(--gi-muted); }
+
+/* --------------------------------------------------------------------------
+   Infobulles de mesure : cartes modernes
+   -------------------------------------------------------------------------- */
+
+.tooltip-help {
+  background: var(--gi-ink) !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  opacity: 1 !important;
+  box-shadow: var(--gi-shadow);
+  font-size: 12px;
+  animation: gi-fade-in .2s ease;
+}
+
+.tooltip, .tooltip-measure {
+  background: var(--gi-ink) !important;
+  border-radius: 10px !important;
+  padding: 6px 12px !important;
+  opacity: 1 !important;
+  color: #fff;
+  box-shadow: var(--gi-shadow);
+  font-weight: 600;
+}
+
+/* Résultat figé : carte blanche avec accent indigo */
+.tooltip-static {
+  background: var(--gi-surface) !important;
+  color: var(--gi-primary-dark) !important;
+  border: 1px solid var(--gi-border) !important;
+  border-radius: 10px !important;
+  padding: 8px 14px !important;
+  box-shadow: var(--gi-shadow);
+  font-weight: 700;
+  animation: gi-fade-in-up .25s ease;
+}
+.tooltip-static:before {
+  border-top-color: var(--gi-border) !important;
+  bottom: -7px;
+}
+.tooltip-measure:before {
+  border-top-color: var(--gi-ink) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Panneaux flottants : recherche avancée (#popup) et appellations (#listappel)
+   -------------------------------------------------------------------------- */
+
+#popup, #listappel {
+  animation: gi-fade-in-up .3s ease;
+}
+
+#popup .ibox, #listappel .ibox,
+.ibox.float-e-margins {
+  border-radius: var(--gi-radius) !important;
+  border: 1px solid var(--gi-border) !important;
+  box-shadow: var(--gi-shadow) !important;
+  overflow: hidden;
+}
+
+#popup .ibox-title, #listappel .ibox-title,
+.ibox .ibox-title {
+  background: var(--gi-surface) !important;
+  border-bottom: 1px solid var(--gi-border) !important;
+  padding: 14px 18px;
+}
+#popup .ibox-title h5, #listappel .ibox-title h5,
+.ibox .ibox-title h5 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gi-ink);
+  margin: 0;
+}
+
+.ibox-content {
+  background: var(--gi-surface);
+}
+
+#listContent { list-style: none; padding: 0; margin: 0; }
+#listContent li {
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--gi-border);
+  transition: background .15s ease, padding-left .15s ease;
+}
+#listContent li:last-child { border-bottom: 0; }
+#listContent li:hover {
+  background: var(--gi-primary-soft);
+  padding-left: 12px;
+  cursor: pointer;
+}
+#listContent li a { color: var(--gi-ink); text-decoration: none; }
+#listContent li:hover a { color: var(--gi-primary-dark); }
+
+/* Table de résultats */
+.table > thead > tr > th {
+  border-bottom: 1px solid var(--gi-border) !important;
+  font-weight: 600;
+  color: var(--gi-muted);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+.table-hover > tbody > tr:hover > td { background: var(--gi-primary-soft) !important; }
+
+/* Formulaires */
+.form-control {
+  border-radius: var(--gi-radius-sm) !important;
+  border: 1px solid var(--gi-border) !important;
+  box-shadow: none !important;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.form-control:focus {
+  border-color: var(--gi-accent) !important;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important;
+}
+.btn-primary {
+  background: var(--gi-primary) !important;
+  border-color: var(--gi-primary) !important;
+  border-radius: var(--gi-radius-sm) !important;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+}
+.btn-primary:hover {
+  background: var(--gi-primary-dark) !important;
+  border-color: var(--gi-primary-dark) !important;
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar droite (couches / fonds de carte)
+   -------------------------------------------------------------------------- */
+
+#right-sidebar {
+  background: var(--gi-surface) !important;
+  box-shadow: -12px 0 32px rgba(30, 41, 59, 0.10);
+  border-left: 1px solid var(--gi-border);
+}
+
+#right-sidebar .nav-tabs {
+  border-bottom: 1px solid var(--gi-border);
+  padding: 8px 12px 0;
+}
+#right-sidebar .nav-tabs > li > a {
+  border: 0 !important;
+  border-radius: 999px !important;
+  color: var(--gi-muted);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 18px;
+  margin-right: 4px;
+  transition: all .2s ease;
+}
+#right-sidebar .nav-tabs > li > a:hover {
+  background: var(--gi-primary-soft);
+  color: var(--gi-primary-dark);
+}
+#right-sidebar .nav-tabs > li.active > a,
+#right-sidebar .nav-tabs > li.active > a:hover,
+#right-sidebar .nav-tabs > li.active > a:focus {
+  background: var(--gi-primary) !important;
+  color: #fff !important;
+}
+
+.sidebar-title h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gi-ink);
+}
+.sidebar-title small { color: var(--gi-muted); }
+
+/* Liste des couches : cartes cliquables avec effet de survol */
+#couches li.success-element,
+.agile-list li {
+  border-radius: var(--gi-radius-sm) !important;
+  border: 1px solid var(--gi-border) !important;
+  background: var(--gi-surface);
+  margin: 8px 0 !important;
+  padding: 12px !important;
+  transition: all .2s ease;
+}
+#couches li.success-element:hover,
+.agile-list li:hover {
+  border-color: var(--gi-accent) !important;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.18);
+  transform: translateY(-2px);
+}
+#couches li h3 { font-size: 14px; }
+
+#couches li .btn-circle {
+  border-radius: 50% !important;
+}
+
+/* Blocs ibox de la sidebar */
+#right-sidebar .ibox {
+  border-radius: var(--gi-radius);
+  border: 1px solid var(--gi-border);
+  box-shadow: var(--gi-shadow-sm);
+  overflow: hidden;
+}
+
+/* Sélecteurs (fonds de carte) */
+#coucheIGN select,
+.sidebar-content select {
+  border-radius: var(--gi-radius-sm) !important;
+}
+
+/* Toggle switch moderne pour les éventuelles checkboxes de couches */
+.agile-list input[type="checkbox"],
+#couches input[type="checkbox"] {
+  accent-color: var(--gi-primary);
+  width: 16px;
+  height: 16px;
+}
+
+/* Curseurs d'opacité */
+input[type="range"] {
+  accent-color: var(--gi-primary);
+}
+
+/* --------------------------------------------------------------------------
+   Pied de page
+   -------------------------------------------------------------------------- */
+
+.footer {
+  background: var(--gi-surface);
+  border-top: 1px solid var(--gi-border);
+  color: var(--gi-muted);
+  font-size: 12px;
+  padding: 14px 20px;
+}
+.footer strong { color: var(--gi-ink); }
+.footer .badge {
+  border-radius: 999px;
+  font-weight: 600;
+  padding: 4px 10px;
+}
+.footer .badge-primary {
+  background: var(--gi-primary) !important;
+}
+.footer .badge-success {
+  background: var(--gi-success) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Toasts (toastr) et alertes : arrondis et modernes
+   -------------------------------------------------------------------------- */
+
+.toast {
+  border-radius: var(--gi-radius) !important;
+  box-shadow: var(--gi-shadow-lg) !important;
+  opacity: 1 !important;
+  font-family: var(--gi-font);
+}
+.toast-success { background: var(--gi-success) !important; }
+.toast-error { background: var(--gi-danger) !important; }
+.toast-warning { background: var(--gi-warning) !important; }
+.toast-info { background: var(--gi-primary) !important; }
+
+/* SweetAlert */
+.sweet-alert {
+  border-radius: var(--gi-radius) !important;
+  box-shadow: var(--gi-shadow-lg) !important;
+  font-family: var(--gi-font);
+}
+.sweet-alert .sa-confirm-button-container button {
+  border-radius: 999px !important;
+  background: var(--gi-primary) !important;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   Carte : coins arrondis flottants sur grand écran
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 769px) {
+  #map {
+    position: fixed;
+    top: 80px;
+    bottom: 0;
+    left: 12px;
+    right: 12px;
+    width: calc(100% - 24px);
+    height: calc(88% - 12px);
+    border-radius: var(--gi-radius);
+    box-shadow: var(--gi-shadow);
+    overflow: hidden;
+  }
+}
+
+/* Légendes / éléments internes */
+.ol-scale-line {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+.ol-scale-line-inner {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--gi-ink);
+  border: 1px solid var(--gi-border) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Divers : badges, dropdowns, focus accessible
+   -------------------------------------------------------------------------- */
+
+.badge { border-radius: 999px; }
+
+.dropdown-menu {
+  border-radius: var(--gi-radius) !important;
+  border: 1px solid var(--gi-border) !important;
+  box-shadow: var(--gi-shadow) !important;
+  padding: 6px !important;
+  animation: gi-fade-in-up .18s ease;
+}
+.dropdown-menu > li > a {
+  border-radius: var(--gi-radius-sm) !important;
+  padding: 8px 12px !important;
+  color: var(--gi-ink);
+  transition: background .15s ease;
+}
+.dropdown-menu > li > a:hover {
+  background: var(--gi-primary-soft) !important;
+  color: var(--gi-primary-dark) !important;
+}
+
+/* Anneau de focus accessible pour la navigation clavier */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--gi-accent);
+  outline-offset: 2px;
+}
+
+/* Réduire l'agressivité de l'ancien hover "scale(1.5)" des contrôles OL */
+.ol-control button:hover { transform: none; }
