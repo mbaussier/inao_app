@@ -8,8 +8,10 @@
  * chargement des variables générale et des fonctions qui vont etre utilisé par d'autres pages JS
  */
 
-// proj4.defs("EPSG:2154","+proj=lcc +lat_1=49 +lat_2=44 +lat_0=46.5 +lon_0=3 +x_0=700000 +y_0=6600000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
-// ol.proj.proj4.register(proj4);
+// Lambert-93 (EPSG:2154) : nécessaire pour convertir des coordonnées
+// géographiques (WGS84) en coordonnées métriques avant tout calcul d'aire.
+proj4.defs("EPSG:2154","+proj=lcc +lat_1=49 +lat_2=44 +lat_0=46.5 +lon_0=3 +x_0=700000 +y_0=6600000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs");
+ol.proj.proj4.register(proj4);
 
 var extent = [-378305.8099675195, 6008151.219241469, 1320649.5712336518, 7235612.7247730335];
 var projection = new ol.proj.Projection({
@@ -103,14 +105,13 @@ function addMarker(coordinate) {
 //     $('body').append('<div class="contextMenu ibox-content" style=" top: ' + y + 'px; left:' + x + 'px;">' +
 //         '<div class="menuItem" onclick="handleContexMenuEvent(\'zoomIn\', \''+ x +'\', \''+ y +'\');"> Zoom In </div>' +
 // 		'<div class="menuItem" onclick="handleContexMenuEvent(\'zoomOut\', \''+ x +'\', \''+ y +'\');"> Zoom Out </div>' +
-// 		'<div class="menuItem" onclick="handleContexMenuEvent(\'centerMap\', \''+ x +'\', \''+ y +'\');"> Center Map Here </div>' +													'<div class="menuSeparator"> </div>' +
+// 		'<div class="menuItem" onclick="handleContexMenuEvent(\'centerMap\', \''+ x +'\', \''+ y +'\');"> Center Map Here </div>' +							'<div class="menuSeparator"> </div>' +
 //         '<div class="menuItem" onclick="handleContexMenuEvent(\'addMarker\', \'' + x + '\', \'' + y + '\');"> Add Marker </div>' +
 //         '<div class="menuItem" onclick="handleContexMenuEvent(\'appellations\', \'' + x + '\',  \'' + y + '\');"> appellations sur la zone </div>' +
 //         '</div>');
 // }
 
 // function handleContexMenuEvent(option, x, y) {
-//     $('.contextMenu').remove();
 //     var location = map.getCoordinateFromPixel([x, y]);
 
 //     if (option == 'zoomIn' ) {
@@ -156,7 +157,6 @@ map.on("singleclick", mapOnClick);
 
 
 /**la fonction de mesure */
-
 
 
 
@@ -284,7 +284,6 @@ draw = new ol.interaction.Draw({
 
 
 
-
 var draw; // global so we can remove it later
 function addInteraction() {
   map.un("singleclick", mapOnClick);
@@ -358,7 +357,6 @@ function createMeasureTooltip() {
 
 
 
-
 /**
  * format length output
  * @param {ol.geom.Polygon} polygon
@@ -367,7 +365,17 @@ function createMeasureTooltip() {
 var formatArea = function (polygon) {
   var area;
 
-  area = polygon.getArea();
+  // La carte peut travailler en WGS84 (degrés) : on reprojette la géométrie
+  // en Lambert-93 (EPSG:2154) pour obtenir une aire en mètres carrés.
+  // Si la carte est déjà en EPSG:2154, la transformation est neutre.
+  var geomL93;
+  try {
+    geomL93 = polygon.clone().transform(map.getView().getProjection(), 'EPSG:2154');
+  } catch (e) {
+    // proj4 indisponible ou reprojection impossible : on garde la géométrie telle quelle
+    geomL93 = polygon;
+  }
+  area = geomL93.getArea();
   console.log(Math.round(area));
   var output;
   if (area > 1000) {
@@ -406,4 +414,3 @@ function mesureurOnclick(evt) {
   }
   compteur = !compteur;
 }
-
