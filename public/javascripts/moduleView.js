@@ -27,6 +27,19 @@ function showMapButtons() {
 
 /**
 /**
+ * @function geoinaoQuitDockForMap
+ * @description sur mobile, rabat le dock plein écran pour rendre la carte
+ * visible : utilisé par les actions qui recentrent la vue (zoom sur une
+ * aire, chargement d'une parcelle). Sans effet sur desktop.
+ */
+function geoinaoQuitDockForMap() {
+    if (window.geoinaoIsMobile && window.geoinaoIsMobile() &&
+        typeof window.geoinaoCloseSidebar === 'function') {
+        window.geoinaoCloseSidebar();
+    }
+}
+
+/**
  * @function resetSearchPanel
  * @description réinitialise la boîte de recherche avancée : sélecteur
  * remis sur « Rechercher par… », formulaire vidé, résultats effacés.
@@ -167,9 +180,11 @@ function coucheAppellationParams(data, color) {
         $('#cpApp' + data.id_aire).css({ 'color': hex });
     });
 
-    /** zoom : recentre sur l'aire géographique uniquement */
+    /** zoom : recentre sur l'aire géographique uniquement ;
+        sur mobile on rabat le dock pour que le zoom soit visible */
     $("#appZoom" + data.id_aire).on('click', () => {
         zoomAppellationGroup(data.id_aire);
+        geoinaoQuitDockForMap();
     });
 
     /** œil de groupe : coche/décoche les 3 aires d'un coup */
@@ -684,6 +699,7 @@ function appendParcelle(parcelle) {
     );
     $("#loaderPar" + parcelle.id).on('click', () => {
         loadParcelle(parcelle.id);
+        geoinaoQuitDockForMap();
     });
 }
 
@@ -791,6 +807,7 @@ function searchRomParams(id, str) {
     });
     $("#zoomAutre" + id).on('click', () => {
         zoomExtentVectorLayer(name);
+        geoinaoQuitDockForMap();
     });
 
 

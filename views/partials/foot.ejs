@@ -867,6 +867,14 @@
             setSidebarOpen($sidebar.hasClass('geoinao-closed'));
         });
 
+        /** API publique : rabattre le dock (notamment avant un zoom,
+            pour rendre la carte visible sur mobile) */
+        window.geoinaoCloseSidebar = function () {
+            if (!$sidebar.hasClass('geoinao-closed')) {
+                setSidebarOpen(false);
+            }
+        };
+
         /** API publique : ouvrir le dock depuis le reste de l'application
             (notamment quand une couche est ajoutée) */
         window.geoinaoOpenSidebar = function () {

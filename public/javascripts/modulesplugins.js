@@ -743,12 +743,21 @@ function changeAppellationColor(id_aire, hex, rgba) {
  * @param {number} id_aire id de la zone
  */
 function zoomAppellationGroup(id_aire) {
-    let layer = getLayer("geo" + id_aire);
-    if (layer != undefined) {
+    /* l'aire géographique est la cible ; s'il n'y en a pas (ou si son
+       étendue est encore vide, chargement en cours), on accepte les
+       aires parcellaires puis API comme repli pour que le zoom
+       fonctionne dans tous les cas */
+    let prefixes = ["geo", "airePar", "api"];
+    for (let i = 0; i < prefixes.length; i++) {
+        let layer = getLayer(prefixes[i] + id_aire);
+        if (layer == undefined) {
+            continue;
+        }
         let extent = layer.getSource().getExtent();
         if (extent && !ol.extent.isEmpty(extent)) {
             map.getView().fit(extent, map.getSize());
             map.updateSize();
+            return;
         }
     }
 }

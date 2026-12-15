@@ -15,6 +15,14 @@ window.addEventListener('beforeunload', (event) => {
 
 $(document).ready(() => {
 
+    /* les boutons d'action des encarts sont des liens href="#" : sans
+       preventDefault, chaque clic naviguait vers « # » (l'application
+       remontait / se rechargeait selon le navigateur, et le zoom récent
+       était perdu). Neutralisé ici une fois pour toutes. */
+    $(document).on('click', 'a[href="#"]', function (e) {
+        e.preventDefault();
+    });
+
     /**config geoportail */
     //GeoportailConfig();
     initialisation();
