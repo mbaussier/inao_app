@@ -537,6 +537,13 @@
         color: #ffffff !important;
     }
 
+    /* pastille GPS visible sur mobile : la règle desktop (display none
+       !important) n'est pas sous media query, il faut ici une règle
+       équivalente pour la contrebalancer */
+    #geoloc {
+        display: block !important;
+    }
+
     /* retour visuel : l'outil de mesure actif passe en bleu */
     #mesureur.ol-measure-on,
     .ol-zoom button.ol-measure-on {
