@@ -277,6 +277,20 @@
         width: 100%;
     }
 
+    /* le bloc déplacé depuis la barre de titre (.searchGroup1) et son
+       formulaire doivent occuper toute la largeur : éléments flex, ils
+       se dimensionnaient sur la largeur intrinsèque du champ, et le
+       width:100% de celui-ci n'avait alors aucun espace à remplir */
+    #geoinaoDockSearchSlot .searchGroup1 {
+        width: 100% !important;
+        padding: 0 !important;
+    }
+
+    #geoinaoDockSearchSlot .searchGroup1 form {
+        display: flex !important;
+        width: 100%;
+    }
+
     /* le champ de recherche occupe toute la largeur : le groupe bouton
        (bouton « + » de la fenêtre flottante, déjà masqué) disparaît */
     #geoinaoDockSearchSlot .input-group-btn {
