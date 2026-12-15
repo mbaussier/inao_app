@@ -785,6 +785,7 @@
            Masquage via .geoinao-hidden (les CSS mobiles forcent l'affichage
            avec !important, un style inline serait ignoré). */
         function setMobileDockView(view) {
+            mobileDockView = view;
             $('#geoinaoDockViewTabs .geoinao-view-btn').removeClass('active');
             $('#geoinaoDockViewTabs .geoinao-view-btn[data-geoinao-view="' + view + '"]').addClass('active');
             var $recherche = $('#geoinaoMobileSearchTabs, #geoinaoDockSearchSlot, #geoinaoDockAdvancedSlot');
@@ -807,11 +808,23 @@
            correspondant se charge via son gestionnaire habituel.
            Masquage via la classe .geoinao-hidden : les CSS mobiles forcent
            l'affichage avec !important, un style inline serait ignoré. */
+        /* vue courante du dock (couches / fonds / recherche) : le mode de
+           recherche doit la respecter, sinon le champ d'appellation
+           réapparaissait dans la vue Couches à la première ouverture */
+        var mobileDockView = 'couches';
+
         function setMobileSearchMode(mode) {
             $('#geoinaoMobileSearchTabs .geoinao-seg-btn').removeClass('active');
             $('#geoinaoMobileSearchTabs .geoinao-seg-btn[data-geoinao-mode="' + mode + '"]').addClass('active');
-            $('#geoinaoDockSearchSlot').toggleClass('geoinao-hidden', mode !== 'appellation');
-            $('#geoinaoDockAdvancedSlot').toggleClass('geoinao-hidden', mode === 'appellation');
+            /* les champs de recherche ne sont visibles QUE dans la vue
+               « Recherche » : le mode choisi répartit ensuite entre le champ
+               d'appellation et la recherche avancée (commune / parcelle) */
+            var inRecherche = mobileDockView === 'recherche';
+            $('#geoinaoDockSearchSlot').toggleClass('geoinao-hidden', !inRecherche || mode !== 'appellation');
+            $('#geoinaoDockAdvancedSlot').toggleClass('geoinao-hidden', !inRecherche || mode === 'appellation');
+            if (!inRecherche) {
+                return;
+            }
             if (mode === 'appellation') {
                 setTimeout(function () { $('#search').focus(); }, 100);
             } else {
