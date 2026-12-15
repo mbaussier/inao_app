@@ -217,72 +217,117 @@ var pointerMoveHandler = function (evt) {
       helpMsg = continuePolygonMsg;
       tooltipCoord = geom.getInteriorPoint().getCoordinates();
     }
-    measureTooltipElement.innerHTML = output;
-    measureTooltip.setPosition(tooltipCoord);
+    /* garde-fous : les étiquettes peuvent être absentes (outil arrêté) */
+    if (measureTooltipElement) {
+      measureTooltipElement.innerHTML = output;
+    }
+    if (measureTooltip) {
+      measureTooltip.setPosition(tooltipCoord);
+    }
   }
 
-  helpTooltipElement.innerHTML = helpMsg;
-  helpTooltip.setPosition(evt.coordinate);
+  if (helpTooltipElement) {
+    helpTooltipElement.innerHTML = helpMsg;
+  }
+  if (helpTooltip) {
+    helpTooltip.setPosition(evt.coordinate);
+  }
 };
 
 
-var type = "Polygon";
-var draw = new ol.interaction.Draw({
-  source: source,
-  type: (type),
-  style: new ol.style.Style({
-    fill: new ol.style.Fill({
-      color: 'rgba(255, 255, 255, 0.4)'
-    }),
-    stroke: new ol.style.Stroke({
-      color: 'rgba(0, 0, 0, 1)',
-      lineDash: [10, 10],
-      width: 2
-    }),
-    image: new ol.style.Circle({
-      radius: 5,
-      stroke: new ol.style.Stroke({
-        color: 'rgba(0, 0, 0, 0.7)'
-      }),
+/** création d'une interaction de dessin neuve : chaque session de mesure
+    repart d'un état vierge, sans gestionnaires ni tracés résiduels */
+function createDrawInteraction() {
+  return new ol.interaction.Draw({
+    source: source,
+    type: "Polygon",
+    style: new ol.style.Style({
       fill: new ol.style.Fill({
         color: 'rgba(255, 255, 255, 0.4)'
+      }),
+      stroke: new ol.style.Stroke({
+        color: 'rgba(0, 0, 0, 1)',
+        lineDash: [10, 10],
+        width: 2
+      }),
+      image: new ol.style.Circle({
+        radius: 5,
+        stroke: new ol.style.Stroke({
+          color: 'rgba(0, 0, 0, 0.7)'
+        }),
+        fill: new ol.style.Fill({
+          color: 'rgba(255, 255, 255, 0.4)'
+        })
       })
     })
-  })
-});
+  });
+}
 
+var draw = null; /* instance courante, créée à chaque activation */
 
+/** active l'outil de mesure : interaction neuve, étiquettes vierges,
+    interrogation suspendue (le double-clic finalise le tracé) */
 function addInteraction() {
   map.un("dblclick", mapOnClick);
   map.un("singleclick", showDblclickHint);
 
+  if (draw) {
+    map.removeInteraction(draw);
+  }
+  draw = createDrawInteraction();
+
   createHelpTooltip();
   createMeasureTooltip();
+
   map.addInteraction(draw);
   // curseur en croix : on attend un clic pour poser un sommet
   map.getViewport().style.cursor = 'crosshair';
-  // la finalisation se fait au double-clic (comportement natif ol.interaction.Draw)
-  draw.on('drawstart',
-    function (evt) {
-      map.un("dblclick", mapOnClick);
-      map.un("singleclick", showDblclickHint);
-      // set sketch
-      sketch = evt.feature;
-    }, this);
-  map.on('pointermove', pointerMoveHandler);
-  draw.on('drawend',
-    function (evt) {
-      measureTooltipElement.className = 'tooltip tooltip-static';
-      measureTooltip.setOffset([0, -7]);
-      // rappel de suppression dans l'infobulle
-      measureTooltipElement.innerHTML += '<br /><small><i>Cliquez sur l’icône corbeille pour supprimer les calculs d’aire</i></small>';
-      // unset sketch
-      sketch = null;
-      // unset tooltip so that a new one can be created
-      measureTooltipElement = null;
-      createMeasureTooltip();
-    }, this);
 
+  draw.on('drawstart', function (evt) {
+    map.un("dblclick", mapOnClick);
+    map.un("singleclick", showDblclickHint);
+    // set sketch
+    sketch = evt.feature;
+  });
+
+  map.on('pointermove', pointerMoveHandler);
+
+  draw.on('drawend', function (evt) {
+    // l'étiquette de la mesure terminée devient statique (orange)
+    measureTooltipElement.className = 'tooltip tooltip-static';
+    measureTooltip.setOffset([0, -7]);
+    // rappel de suppression dans l'infobulle
+    measureTooltipElement.innerHTML += '<br /><small><i>Cliquez sur l’icône corbeille pour supprimer les calculs d’aire</i></small>';
+    // unset sketch
+    sketch = null;
+    // unset tooltip so that a new one can be created
+    measureTooltipElement = null;
+    createMeasureTooltip();
+  });
+}
+
+/** désactive proprement l'outil : interaction retirée, étiquettes et
+    gestionnaires nettoyés, interrogation rétablie */
+function stopMeasure() {
+  if (draw) {
+    map.removeInteraction(draw);
+    draw = null;
+  }
+  map.un('pointermove', pointerMoveHandler);
+  if (helpTooltip) {
+    map.removeOverlay(helpTooltip);
+    helpTooltip = null;
+  }
+  if (measureTooltip) {
+    map.removeOverlay(measureTooltip);
+    measureTooltip = null;
+  }
+  helpTooltipElement = null;
+  measureTooltipElement = null;
+  map.getViewport().style.cursor = '';
+  // on rétablit l'interrogation au double-clic et l'encart d'information
+  map.on("dblclick", mapOnClick);
+  map.on("singleclick", showDblclickHint);
 }
 map.addLayer(vector);
 vector.setZIndex(100);
@@ -363,32 +408,22 @@ var formatArea = function (polygon) {
 };
 
 function supprimeurOnclick(evt) {
-  $("#popup").css("display", "none");
   source.clear();
   vectorSource.clear();
-  map.removeInteraction(draw);
-  map.removeOverlay(helpTooltip);
-  map.getViewport().style.cursor = '';
+  /* étiquettes statiques des mesures passées */
   $(".tooltip-static").detach();
-
-  map.on("dblclick", mapOnClick);
-  map.on("singleclick", showDblclickHint);
+  /* l'outil de mesure s'arrête proprement */
   compteur = false;
+  stopMeasure();
   $("#listappel").css("display", "none");
 }
 
 function mesureurOnclick(evt) {
   if (!compteur) {
-
     addInteraction();
   }
   else {
-    map.removeOverlay(helpTooltip);
-    map.removeInteraction(draw);
-    map.getViewport().style.cursor = '';
-    map.on("dblclick", mapOnClick);
-    map.on("singleclick", showDblclickHint);
-
+    stopMeasure();
   }
   compteur = !compteur;
 }

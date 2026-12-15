@@ -146,8 +146,12 @@ function enableDisableInteract() {
         map.addInteraction(dragPan);
         map.addInteraction(mousezoom);
 
-        map.on("dblclick", mapOnClick);
-        map.on("singleclick", showDblclickHint);
+        /* pendant une mesure, on ne rebranche pas l'interrogation :
+           le double-clic doit finaliser le tracé */
+        if (typeof compteur === 'undefined' || !compteur) {
+            map.on("dblclick", mapOnClick);
+            map.on("singleclick", showDblclickHint);
+        }
 
     });
 
