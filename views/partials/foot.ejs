@@ -6,19 +6,11 @@
      pour maximiser la place de la carte.
      Styles forcés (!important) pour prévaloir sur le thème inspinia. -->
 <style>
-    /* barre de navigation compacte + carte maximisée */
-    .navbar-static-top {
-        min-height: 54px !important;
-    }
-
-    .logoInao,
-    .navbar-brand img {
-        height: 40px !important;
-    }
-
+    /* barre de titre supprimée : la carte occupe tout l'écran
+       (le logo INAO flotte sur la carte, voir index.ejs) */
     #map {
-        top: 54px !important;
-        height: calc(100% - 54px - 26px) !important;
+        top: 0 !important;
+        height: calc(100% - 26px) !important;
     }
 
     /* le cadre principal (navbar + carte) laisse la place au panneau */
@@ -237,8 +229,8 @@
     }
 
     #map {
-        top: 54px !important;
-        height: calc(100% - 54px - 26px) !important;
+        top: 0 !important;
+        height: calc(100% - 26px) !important;
     }
 
     /* dock : bottom sheet plein écran */

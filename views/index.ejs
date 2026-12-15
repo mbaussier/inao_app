@@ -42,6 +42,32 @@
         color: #ed5565;
         background: rgba(0, 0, 0, 0.06);
     }
+
+    /* logo INAO flottant sur la carte (la barre de titre a été supprimée) */
+    #geoinaoLogoFloat {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 2400;
+        display: flex;
+        align-items: center;
+        padding: 5px 10px 5px 8px;
+        background: rgba(255, 255, 255, 0.9);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    #geoinaoLogoFloat img {
+        height: 32px;
+        display: block;
+    }
+
+    #geoinaoLogoFloat:hover {
+        background: rgba(255, 255, 255, 1);
+    }
 </style>
 
 <!-- Page principale de l'application, on inclut ici l'entete et le pied, c'est également ici qu'on déclare la carte -->
@@ -52,6 +78,11 @@
 <div class="container-fluid carte">
     <!--wrapper wrapper-content-->
     <div id="map" class="row">
+
+        <!-- logo INAO flottant, lien vers le site de l'INAO -->
+        <a href="https://www.inao.gouv.fr/" target="_blank" id="geoinaoLogoFloat" title="INAO — Institut national de l'origine et de la qualité">
+            <img src="/images/Configuration_inao_logo.png" alt="INAO">
+        </a>
 
         <!-- encart d'information : rappelle, au clic simple sur la carte,
              que le double-clic analyse les délimitations présentes à un endroit -->
