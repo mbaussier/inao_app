@@ -434,16 +434,82 @@ var formatArea = function (polygon) {
  * fixe, puis recentre automatiquement si l'utilisateur sort de la vue.
  * Le suivi s'arrête d'un second clic sur le bouton.
  * ========================================================================== */
-var geolocation = null;
+var geolocWatchId = null;
 var geolocLayer = null;
+var geolocPositionFeature = null;
+var geolocAccuracyFeature = null;
 var geolocActive = false;
 var geolocCentered = false;
 
-function startGeolocation() {
-  if (!navigator.geolocation) {
-    if (window.toastr) {
-      toastr.warning("La géolocalisation n'est pas disponible sur cet appareil.", "GPS");
+function geolocToast(message, type) {
+  if (window.toastr) {
+    toastr[type || 'warning'](message, 'GPS', { timeOut: 10000 });
+  } else {
+    alert(message);
+  }
+}
+
+/** position reçue : mise à jour de la pastille et du cercle de précision,
+    calage de la carte au premier pointage, recentrage si l'on sort de la vue */
+function geolocHandlePosition(pos) {
+  var view = map.getView();
+  var coord = ol.proj.transform(
+    [pos.coords.longitude, pos.coords.latitude],
+    'EPSG:4326',
+    view.getProjection()
+  );
+  if (geolocPositionFeature) {
+    geolocPositionFeature.setGeometry(new ol.geom.Point(coord));
+  }
+  if (geolocAccuracyFeature && pos.coords.accuracy > 0) {
+    geolocAccuracyFeature.setGeometry(new ol.geom.Circle(coord, pos.coords.accuracy));
+  }
+
+  /* premier pointage fixe : la carte se cale sur la position */
+  if (!geolocCentered) {
+    geolocCentered = true;
+    view.setCenter(coord);
+    if (view.getZoom() < 14) {
+      view.setZoom(15);
     }
+    return;
+  }
+  /* ensuite : recentrage seulement si la position sort de la vue */
+  var extent = view.calculateExtent(map.getSize());
+  if (!ol.extent.containsCoordinate(extent, coord)) {
+    view.setCenter(coord);
+  }
+}
+
+/** erreur de géolocalisation : le code d'erreur exact (API navigateur
+    directe, sans passer par ol.Geolocation qui le masque) permet de
+    donner le bon conseil à l'utilisateur */
+function geolocHandleError(err) {
+  var msg;
+  if (err && err.code === 1) {
+    /* PERMISSION_DENIED : le navigateur a mémorisé un refus pour ce site */
+    msg = 'Géolocalisation refusée pour ce site. Réautorisez-la : iOS : Réglages > Safari > Position (ou touchez « aA » dans la barre d\'adresse) ; Android : cadenas dans la barre d\'adresse > Autorisations > Position. Puis réessayez.';
+  } else if (err && err.code === 3) {
+    /* TIMEOUT */
+    msg = 'Délai dépassé : la position n\'a pas été obtenue. Réessayez, idéalement à ciel ouvert.';
+  } else {
+    /* POSITION_UNAVAILABLE (2) ou autre : services de localisation de l'appareil */
+    msg = 'Position indisponible : vérifiez que les services de localisation de l\'appareil sont activés (et que le GPS est bien disponible), puis réessayez.';
+  }
+  stopGeolocation();
+  $('#geoloc').removeClass('ol-measure-on');
+  geolocToast(msg);
+}
+
+function startGeolocation() {
+  if (!('geolocation' in navigator)) {
+    geolocToast('La géolocalisation n\'est pas disponible sur cet appareil.');
+    return;
+  }
+  /* la géolocalisation exige un contexte sécurisé (HTTPS ou localhost) */
+  var hostLocal = ['localhost', '127.0.0.1'].indexOf(location.hostname) !== -1;
+  if (window.isSecureContext === false || (location.protocol === 'http:' && !hostLocal)) {
+    geolocToast('La géolocalisation exige une connexion sécurisée : ouvrez le site en https.');
     return;
   }
 
@@ -453,8 +519,8 @@ function startGeolocation() {
   map.addLayer(geolocLayer);
 
   /* pastille de position : point bleu bordé de blanc */
-  var positionFeature = new ol.Feature();
-  positionFeature.setStyle(new ol.style.Style({
+  geolocPositionFeature = new ol.Feature();
+  geolocPositionFeature.setStyle(new ol.style.Style({
     image: new ol.style.Circle({
       radius: 8,
       fill: new ol.style.Fill({ color: '#1c84c6' }),
@@ -463,75 +529,38 @@ function startGeolocation() {
   }));
 
   /* cercle de précision autour de la position */
-  var accuracyFeature = new ol.Feature();
-  accuracyFeature.setStyle(new ol.style.Style({
+  geolocAccuracyFeature = new ol.Feature();
+  geolocAccuracyFeature.setStyle(new ol.style.Style({
     fill: new ol.style.Fill({ color: 'rgba(28, 132, 198, 0.15)' }),
     stroke: new ol.style.Stroke({ color: 'rgba(28, 132, 198, 0.6)', width: 1 })
   }));
 
-  source.addFeatures([accuracyFeature, positionFeature]);
+  source.addFeatures([geolocAccuracyFeature, geolocPositionFeature]);
 
-  geolocation = new ol.Geolocation({
-    projection: map.getView().getProjection(),
-    trackingOptions: {
+  geolocWatchId = navigator.geolocation.watchPosition(
+    geolocHandlePosition,
+    geolocHandleError,
+    {
       enableHighAccuracy: true,
       maximumAge: 0,
-      timeout: 15000
+      timeout: 20000
     }
-  });
-
-  geolocation.on('change:accuracyGeometry', function () {
-    accuracyFeature.setGeometry(geolocation.getAccuracyGeometry());
-  });
-
-  geolocation.on('change:position', function () {
-    var coord = geolocation.getPosition();
-    if (!coord) {
-      return;
-    }
-    positionFeature.setGeometry(new ol.geom.Point(coord));
-
-    /* au premier pointage fixe : la carte se cale sur la position */
-    var view = map.getView();
-    if (!geolocCentered) {
-      geolocCentered = true;
-      view.setCenter(coord);
-      if (view.getZoom() < 14) {
-        view.setZoom(15);
-      }
-      return;
-    }
-    /* ensuite : recentrage seulement si la position sort de la vue */
-    var extent = view.calculateExtent(map.getSize());
-    if (!ol.extent.containsCoordinate(extent, coord)) {
-      view.setCenter(coord);
-    }
-  });
-
-  geolocation.on('error', function () {
-    stopGeolocation();
-    $('#geoloc').removeClass('ol-measure-on');
-    if (window.toastr) {
-      toastr.warning("Position indisponible : vérifiez que la géolocalisation est autorisée pour ce site.", "GPS");
-    }
-  });
-
-  geolocation.setTracking(true);
+  );
   geolocActive = true;
-  if (window.toastr) {
-    toastr.info("Recherche de votre position…", "GPS");
-  }
+  geolocToast('Recherche de votre position…', 'info');
 }
 
 function stopGeolocation() {
-  if (geolocation) {
-    geolocation.setTracking(false);
-    geolocation = null;
+  if (geolocWatchId != null) {
+    navigator.geolocation.clearWatch(geolocWatchId);
+    geolocWatchId = null;
   }
   if (geolocLayer) {
     map.removeLayer(geolocLayer);
     geolocLayer = null;
   }
+  geolocPositionFeature = null;
+  geolocAccuracyFeature = null;
   geolocActive = false;
   geolocCentered = false;
 }
