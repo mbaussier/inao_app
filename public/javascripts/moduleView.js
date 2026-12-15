@@ -15,14 +15,21 @@ function showMapButtons() {
     $("#popup").appendTo(
         $('.ol-overlaycontainer')
     );
+    /* les boutons rejoignent le conteneur du zoom, et lui seul :
+       $('.ol-control') désigne aussi le contrôle d'attribution (« i »),
+       ce qui clonait les boutons par-dessus ce dernier */
     $("#mesureur").appendTo(
-        $('.ol-control')
+        $('.ol-zoom')
     );
     $("#supprimeur").appendTo(
-        $('.ol-control')
+        $('.ol-zoom')
+    );
+    $("#geoloc").appendTo(
+        $('.ol-zoom')
     );
     $("#mesureur").show();
     $("#supprimeur").show();
+    $("#geoloc").show();
 }
 
 /**

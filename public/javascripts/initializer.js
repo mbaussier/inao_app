@@ -427,6 +427,124 @@ var formatArea = function (polygon) {
   return output;
 };
 
+/* ==========================================================================
+ * LOCALISATION GPS (interface mobile)
+ * Une pastille bleue + un cercle de précision affichent la position de
+ * l'utilisateur. La carte se cale sur la position au premier pointage
+ * fixe, puis recentre automatiquement si l'utilisateur sort de la vue.
+ * Le suivi s'arrête d'un second clic sur le bouton.
+ * ========================================================================== */
+var geolocation = null;
+var geolocLayer = null;
+var geolocActive = false;
+var geolocCentered = false;
+
+function startGeolocation() {
+  if (!navigator.geolocation) {
+    if (window.toastr) {
+      toastr.warning("La géolocalisation n'est pas disponible sur cet appareil.", "GPS");
+    }
+    return;
+  }
+
+  var source = new ol.source.Vector();
+  geolocLayer = new ol.layer.Vector({ source: source });
+  geolocLayer.setZIndex(200);
+  map.addLayer(geolocLayer);
+
+  /* pastille de position : point bleu bordé de blanc */
+  var positionFeature = new ol.Feature();
+  positionFeature.setStyle(new ol.style.Style({
+    image: new ol.style.Circle({
+      radius: 8,
+      fill: new ol.style.Fill({ color: '#1c84c6' }),
+      stroke: new ol.style.Stroke({ color: '#ffffff', width: 3 })
+    })
+  }));
+
+  /* cercle de précision autour de la position */
+  var accuracyFeature = new ol.Feature();
+  accuracyFeature.setStyle(new ol.style.Style({
+    fill: new ol.style.Fill({ color: 'rgba(28, 132, 198, 0.15)' }),
+    stroke: new ol.style.Stroke({ color: 'rgba(28, 132, 198, 0.6)', width: 1 })
+  }));
+
+  source.addFeatures([accuracyFeature, positionFeature]);
+
+  geolocation = new ol.Geolocation({
+    projection: map.getView().getProjection(),
+    trackingOptions: {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: 15000
+    }
+  });
+
+  geolocation.on('change:accuracyGeometry', function () {
+    accuracyFeature.setGeometry(geolocation.getAccuracyGeometry());
+  });
+
+  geolocation.on('change:position', function () {
+    var coord = geolocation.getPosition();
+    if (!coord) {
+      return;
+    }
+    positionFeature.setGeometry(new ol.geom.Point(coord));
+
+    /* au premier pointage fixe : la carte se cale sur la position */
+    var view = map.getView();
+    if (!geolocCentered) {
+      geolocCentered = true;
+      view.setCenter(coord);
+      if (view.getZoom() < 14) {
+        view.setZoom(15);
+      }
+      return;
+    }
+    /* ensuite : recentrage seulement si la position sort de la vue */
+    var extent = view.calculateExtent(map.getSize());
+    if (!ol.extent.containsCoordinate(extent, coord)) {
+      view.setCenter(coord);
+    }
+  });
+
+  geolocation.on('error', function () {
+    stopGeolocation();
+    $('#geoloc').removeClass('ol-measure-on');
+    if (window.toastr) {
+      toastr.warning("Position indisponible : vérifiez que la géolocalisation est autorisée pour ce site.", "GPS");
+    }
+  });
+
+  geolocation.setTracking(true);
+  geolocActive = true;
+  if (window.toastr) {
+    toastr.info("Recherche de votre position…", "GPS");
+  }
+}
+
+function stopGeolocation() {
+  if (geolocation) {
+    geolocation.setTracking(false);
+    geolocation = null;
+  }
+  if (geolocLayer) {
+    map.removeLayer(geolocLayer);
+    geolocLayer = null;
+  }
+  geolocActive = false;
+  geolocCentered = false;
+}
+
+function geolocOnclick() {
+  if (!geolocActive) {
+    startGeolocation();
+  } else {
+    stopGeolocation();
+  }
+  $('#geoloc').toggleClass('ol-measure-on', geolocActive);
+}
+
 function supprimeurOnclick(evt) {
   source.clear();
   vectorSource.clear();

@@ -37,6 +37,9 @@ $(document).ready(() => {
 
     $("#supprimeur").on('click', supprimeurOnclick);
 
+    /** localisation GPS : affiche / masque la position de l'utilisateur */
+    $("#geoloc").on('click', geolocOnclick);
+
     /**outils d'interrogation au clic : choix du type d'aire à interroger */
     $("#btnAiresParcellaires").on('click', () => loadAiresByType(2));
     $("#btnAiresGeographiques").on('click', () => loadAiresByType(1));
