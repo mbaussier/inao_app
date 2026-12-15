@@ -294,6 +294,15 @@
         box-shadow: none;
     }
 
+    /* champ d'appellation identique aux champs commune / parcelle :
+        pleine largeur et liseret bleu au focus (focus automatique
+        à l'entrée dans la vue Recherche, mode Appellation) */
+    #right-sidebar #search:focus {
+        border-color: #1c84c6;
+        box-shadow: 0 0 0 3px rgba(28, 132, 198, 0.15);
+        outline: none;
+    }
+
     /* sur mobile, la recherche avancée est toujours visible dans le dock :
        le bouton d'ouverture de la fenêtre flottante ne sert plus */
     #right-sidebar #AutreRecherche {
