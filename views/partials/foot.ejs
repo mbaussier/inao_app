@@ -112,8 +112,8 @@
     /* logo flottant discret : petit, sans cadre ni ombre, légèrement estompé */
     #geoinaoLogoFloat {
         display: flex !important;
-        top: 8px;
-        left: 8px;
+        top: calc(10px + env(safe-area-inset-top));
+        left: calc(16px + env(safe-area-inset-left));
         padding: 3px 5px 3px 3px;
         background: transparent;
         border: none;
@@ -277,8 +277,15 @@
         width: 100%;
     }
 
+    /* le champ de recherche occupe toute la largeur : le groupe bouton
+       (bouton « + » de la fenêtre flottante, déjà masqué) disparaît */
+    #geoinaoDockSearchSlot .input-group-btn {
+        display: none !important;
+    }
+
     #right-sidebar #search {
         flex: 1 1 auto;
+        width: 100%;
         height: 44px !important;
         font-size: 16px !important;
         border-radius: 12px !important;
@@ -509,12 +516,13 @@
         display: none !important;
     }
 
-    /* outil de mesure : deux petites pastilles discrètes, en haut à droite
-       de la carte (le logo INAO reste en haut à gauche) */
+    /* outil de mesure : petites pastilles discrètes, en haut à droite
+       mais sous le bouton de rotation (visible dès que la carte pivote,
+       il occupe l'angle) pour éviter toute superposition */
     .ol-zoom {
         left: auto !important;
         right: 10px !important;
-        top: 10px !important;
+        top: 62px !important;
     }
 
     .ol-zoom button {
@@ -603,9 +611,9 @@
              recherche avancée (#popup). Sur desktop ils restent vides et
              invisibles : l'interface d'origine est conservée. -->
         <div id="geoinaoDockViewTabs">
-            <button type="button" class="geoinao-view-btn active" data-geoinao-view="recherche">Recherche</button>
-            <button type="button" class="geoinao-view-btn" data-geoinao-view="couches">Couches</button>
+            <button type="button" class="geoinao-view-btn active" data-geoinao-view="couches">Couches</button>
             <button type="button" class="geoinao-view-btn" data-geoinao-view="fonds">Fonds de carte</button>
+            <button type="button" class="geoinao-view-btn" data-geoinao-view="recherche">Recherche</button>
         </div>
         <div id="geoinaoMobileSearchTabs">
             <button type="button" class="geoinao-seg-btn active" data-geoinao-mode="appellation">Appellation</button>
@@ -828,7 +836,7 @@
                 $('#geoinaoDockAdvancedSlot').append($('#popup'));
                 $('#popup').addClass('geoinao-docked');
                 /* vues et modes de recherche initiaux */
-                setMobileDockView('recherche');
+                setMobileDockView('couches');
                 setMobileSearchMode('appellation');
             } else {
                 $('.recherche').append($('.searchGroup1'));
