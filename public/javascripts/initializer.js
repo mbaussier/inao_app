@@ -415,6 +415,7 @@ function supprimeurOnclick(evt) {
   /* l'outil de mesure s'arrête proprement */
   compteur = false;
   stopMeasure();
+  $('#mesureur').removeClass('ol-measure-on');
   $("#listappel").css("display", "none");
 }
 
@@ -426,4 +427,7 @@ function mesureurOnclick(evt) {
     stopMeasure();
   }
   compteur = !compteur;
+  /* retour visuel : la pastille de mesure reste bleue tant que l'outil
+     est actif (style défini côté mobile dans foot.ejs) */
+  $('#mesureur').toggleClass('ol-measure-on', compteur);
 }

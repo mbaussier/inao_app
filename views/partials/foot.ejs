@@ -141,6 +141,7 @@
     #geoinaoDockSearchSlot.geoinao-hidden,
     #geoinaoDockAdvancedSlot.geoinao-hidden,
     #right-sidebar .tab-content.geoinao-hidden,
+    #right-sidebar .tab-pane.geoinao-hidden,
     .geoinao-hidden {
         display: none !important;
     }
@@ -215,12 +216,21 @@
         margin-right: 0 !important;
     }
 
-    /* dock plein écran : le logo flottant, l'encart d'information et la
-       fenêtre d'interrogation ne doivent pas passer par-dessus */
+    /* dock plein écran : le logo flottant et l'encart d'information
+       ne doivent pas passer par-dessus. La fenêtre d'interrogation,
+       elle, reste visible AU-DESSUS du dock : sélectionner une aire
+       dans ses résultats ajoute une couche (le dock s'ouvre), sans
+       faire disparaître la fenêtre pour autant. */
     body.geoinao-sidebar-open #geoinaoLogoFloat,
-    body.geoinao-sidebar-open #geoinaoDblclickHint,
-    body.geoinao-sidebar-open #listappel {
+    body.geoinao-sidebar-open #geoinaoDblclickHint {
         display: none !important;
+    }
+
+    /* la fenêtre d'interrogation passe devant le dock (z-index supérieur),
+       décalée au-dessus du bouton flottant pour rester lisible et cliquable */
+    #listappel {
+        z-index: 1200 !important;
+        bottom: calc(70px + env(safe-area-inset-bottom)) !important;
     }
 
     /* dock : plein écran */
@@ -488,26 +498,49 @@
         display: none !important;
     }
 
-    /* les boutons restants (outil de mesure) passent en haut à droite,
-       hors du logo INAO qui reste en haut à gauche */
-    .ol-control {
+    /* bouton « i » d'attribution masqué : les crédits figurent déjà
+       dans la ligne de pied de page */
+    .ol-attribution {
+        display: none !important;
+    }
+
+    /* outil de mesure : deux petites pastilles discrètes, en haut à droite
+       de la carte (le logo INAO reste en haut à gauche) */
+    .ol-zoom {
         left: auto !important;
         right: 10px !important;
         top: 10px !important;
     }
 
-    .ol-control button {
-        width: 44px !important;
-        height: 44px !important;
-        font-size: 18px !important;
-        border-radius: 10px !important;
+    .ol-zoom button {
+        display: block;
+        width: 40px !important;
+        height: 40px !important;
+        margin: 0 0 8px 0 !important;
+        font-size: 15px !important;
+        color: #676a6c !important;
+        background: rgba(255, 255, 255, 0.82) !important;
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
     }
 
-    #mesureur,
-    #supprimeur {
-        min-width: 44px;
-        min-height: 44px;
+    .ol-zoom button:active {
+        background: #1c84c6 !important;
+        color: #ffffff !important;
     }
+
+    /* retour visuel : l'outil de mesure actif passe en bleu */
+    #mesureur.ol-measure-on,
+    .ol-zoom button.ol-measure-on {
+        background: #1c84c6 !important;
+        color: #ffffff !important;
+    }
+
+    /* pas d'autre contrôle de carte sur mobile : le pincement zoome,
+       la pastille de mesure et la corbeille sont stylées plus haut */
 
     /* -------- pied de page : une ligne minuscule, badges masqués -------- */
     .footer {
@@ -560,6 +593,7 @@
         <div id="geoinaoDockViewTabs">
             <button type="button" class="geoinao-view-btn active" data-geoinao-view="recherche">Recherche</button>
             <button type="button" class="geoinao-view-btn" data-geoinao-view="couches">Couches</button>
+            <button type="button" class="geoinao-view-btn" data-geoinao-view="fonds">Fonds de carte</button>
         </div>
         <div id="geoinaoMobileSearchTabs">
             <button type="button" class="geoinao-seg-btn active" data-geoinao-mode="appellation">Appellation</button>
@@ -723,24 +757,22 @@
            Sur desktop : tout est remis à sa place d'origine. */
         var layoutMode = null;
 
-        /* -------- dock mobile : bascule Recherche / Couches --------
+        /* -------- dock mobile : bascule Recherche / Couches / Fonds --------
            En vue « Recherche » : sélecteur segmenté + champs de recherche.
-           En vue « Couches » : la pile couches / fonds de carte, sans avoir
-           à faire défiler la liste des appellations déjà chargées.
+           En vue « Couches » : les appellations chargées uniquement.
+           En vue « Fonds de carte » : les fonds WMS, sans avoir à faire
+           défiler la liste des appellations déjà chargées.
            Masquage via .geoinao-hidden (les CSS mobiles forcent l'affichage
            avec !important, un style inline serait ignoré). */
         function setMobileDockView(view) {
             $('#geoinaoDockViewTabs .geoinao-view-btn').removeClass('active');
             $('#geoinaoDockViewTabs .geoinao-view-btn[data-geoinao-view="' + view + '"]').addClass('active');
             var $recherche = $('#geoinaoMobileSearchTabs, #geoinaoDockSearchSlot, #geoinaoDockAdvancedSlot');
-            var $couches = $('#right-sidebar .tab-content');
-            if (view === 'recherche') {
-                $couches.addClass('geoinao-hidden');
-                $recherche.removeClass('geoinao-hidden');
-            } else {
-                $recherche.addClass('geoinao-hidden');
-                $couches.removeClass('geoinao-hidden');
-            }
+            var $tabCouches = $('#right-sidebar #tab-1');
+            var $tabFonds = $('#right-sidebar #tab-3');
+            $recherche.toggleClass('geoinao-hidden', view !== 'recherche');
+            $tabCouches.toggleClass('geoinao-hidden', view !== 'couches');
+            $tabFonds.toggleClass('geoinao-hidden', view !== 'fonds');
         }
 
         $('#geoinaoDockViewTabs').on('click', '.geoinao-view-btn', function () {
