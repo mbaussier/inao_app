@@ -12,9 +12,6 @@
  * @description affiche les boutons pour désinner et pour supprimer
  */
 function showMapButtons() {
-    $("#popup").appendTo(
-        $('.ol-overlaycontainer')
-    );
     $("#mesureur").appendTo(
         $('.ol-control')
     );
@@ -42,30 +39,12 @@ function resetSearchPanel() {
 /**
  * @function hidePopup
  * @author Jean Roger NIGOUMI Guiala
- * @description masque la fenetre de recherche avancée (parcelle et commune)
- * et la réinitialise pour la prochaine ouverture
+ * @description la recherche avancée est désormais intégrée en permanence
+ * au panneau des couches : plus de fenêtre flottante à ouvrir/fermer.
+ * La fonction est conservée (appelée par page.js) et ne fait plus rien.
  */
 function hidePopup() {
-    $("#AutreRecherche").on('click', () => {
-        $("#popup").toggle();
-        /* refermé : on réinitialise la recherche pour la prochaine ouverture */
-        if (!$("#popup").is(":visible")) {
-            resetSearchPanel();
-        }
-    });
-
-    $("#hideAutreRecherche").on('click', () => {
-        $("#popup").css("display", "none");
-        resetSearchPanel();
-    });
-
-    /* fermeture au clavier : touche Échap (comportement "panneau macOS") */
-    $(document).on('keydown', (e) => {
-        if (e.key === 'Escape') {
-            $("#popup").css("display", "none");
-            resetSearchPanel();
-        }
-    });
+    /* recherche intégrée au dock : rien à masquer */
 }
 
 
@@ -89,37 +68,37 @@ function createAppelationRow(data, color) {
     }
     $("#couches").prepend(
         '<li class="geoinao-card" id="couche' + data.id_aire + '"' +
-        ' style="list-style: none; margin: 0 0 6px 0; padding: 7px 9px 6px 10px; background: #ffffff;' +
-        ' border-radius: 6px; border: 1px solid #e7eaec; border-left: 4px solid ' + color + ';' +
-        ' box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 12px;">' +
-        '<div style="display: flex; align-items: center; gap: 6px;">' +
+        ' style="list-style: none; margin: 0 0 4px 0; padding: 3px 7px 3px 8px; background: #ffffff;' +
+        ' border-radius: 5px; border: 1px solid #e7eaec; border-left: 3px solid ' + color + ';' +
+        ' box-shadow: 0 1px 1px rgba(0,0,0,0.05); font-size: 11.5px;">' +
+        '<div style="display: flex; align-items: center; gap: 5px;">' +
         '<span class="geoinao-dot" title="couleur de l\'appellation"' +
-        ' style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: ' + color + '; border: 1px solid rgba(0,0,0,0.12);"></span>' +
+        ' style="flex: none; width: 7px; height: 7px; border-radius: 50%; background: ' + color + '; border: 1px solid rgba(0,0,0,0.12);"></span>' +
         '<span title="' + data.lbl_aire + '"' +
-        ' style="flex: 1 1 auto; font-weight: 600; color: #2f4050; font-size: 12.5px; line-height: 1.2;' +
+        ' style="flex: 1 1 auto; font-weight: 600; color: #2f4050; font-size: 11.5px; line-height: 1.15;' +
         ' white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' + data.lbl_aire + '</span>' +
         /* bouton info (liens réglementaires hors service) : conservé en commentaire
         '<a id="lien' + data.id_aire + '" href="#"><i class="fa fa-info"></i></a>' +
         */
         '<a href="#" id="cpApp' + data.id_aire + '" class="painter" title="Couleur (toutes les aires de l\'appellation)"' +
-        ' style="flex: none; color: ' + color + '; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' style="flex: none; color: ' + color + '; padding: 2px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-paint-brush"></i>' +
         ' </a>' +
         '<a href="#" id="appZoom' + data.id_aire + '" title="Zoom sur l\'aire géographique"' +
-        ' style="flex: none; color: #1c84c6; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' style="flex: none; color: #1c84c6; padding: 2px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
         '<a href="#" id="appVis' + data.id_aire + '" title="Afficher / masquer toutes les aires de l\'appellation"' +
-        ' style="flex: none; color: #676a6c; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' style="flex: none; color: #676a6c; padding: 2px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i id="faAppVis' + data.id_aire + '" class="fa fa-1x fa-eye"></i>' +
         ' </a>' +
         '<a href="#" id="coucheDelete' + data.id_aire + '" title="Supprimer l\'appellation"' +
-        ' style="flex: none; color: #ed5565; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' style="flex: none; color: #ed5565; padding: 2px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-trash"></i>' +
         ' </a>' +
         '</div>' +
         '<div id="options' + data.id_aire + '"' +
-        ' style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">' +
+        ' style="display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px;">' +
         '</div>' +
         ' </li>'
     );
@@ -214,9 +193,9 @@ function toggleAppellationVisibility(id_aire) {
  * @returns {string} attributs style
  */
 function chipStyle() {
-    return 'display: inline-flex; align-items: center; gap: 4px; background: #f3f3f4;' +
-        ' border-radius: 12px; padding: 2px 8px 2px 4px; font-size: 11px; color: #676a6c;' +
-        ' line-height: 1.4; white-space: nowrap; cursor: pointer; user-select: none;';
+    return 'display: inline-flex; align-items: center; gap: 3px; background: #f3f3f4;' +
+        ' border-radius: 10px; padding: 1px 7px 1px 3px; font-size: 10.5px; color: #676a6c;' +
+        ' line-height: 1.3; white-space: nowrap; cursor: pointer; user-select: none;';
 }
 
 /**
@@ -720,32 +699,32 @@ function SearchRow(data, type) {
         carte 2 lignes : nom + icônes, puis chip cliquable avec son œil */
     $("#couches").append(
         '<li class="geoinao-card" id="autrecouche' + element.id + '"' +
-        ' style="list-style: none; margin: 0 0 6px 0; padding: 7px 9px 6px 10px; background: #ffffff;' +
-        ' border-radius: 6px; border: 1px solid #e7eaec; border-left: 4px solid ' + color + ';' +
-        ' box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 12px;">' +
+        ' style="list-style: none; margin: 0 0 4px 0; padding: 3px 7px 3px 8px; background: #ffffff;' +
+        ' border-radius: 5px; border: 1px solid #e7eaec; border-left: 3px solid ' + color + ';' +
+        ' box-shadow: 0 1px 1px rgba(0,0,0,0.05); font-size: 11.5px;">' +
         '<div style="display: flex; align-items: center; gap: 6px;">' +
         '<span id="dotAutre' + element.id + '" title="couleur de la couche"' +
-        ' style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: ' + color + '; border: 1px solid rgba(0,0,0,0.12);"></span>' +
+        ' style="flex: none; width: 7px; height: 7px; border-radius: 50%; background: ' + color + '; border: 1px solid rgba(0,0,0,0.12);"></span>' +
         '<span title="' + element.valeur + '"' +
-        ' style="flex: 1 1 auto; font-weight: 600; color: #2f4050; font-size: 12.5px; line-height: 1.2;' +
+        ' style="flex: 1 1 auto; font-weight: 600; color: #2f4050; font-size: 11.5px; line-height: 1.15;' +
         ' white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' +
         element.valeur.replace(/^\w/, c => c.toUpperCase()) +
         '</span>' +
         '<a href="#" id="cpo' + element.id + '" title="Couleur de la couche"' +
-        ' style="flex: none; color: ' + color + '; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' style="flex: none; color: ' + color + '; padding: 2px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-paint-brush"></i>' +
         ' </a>' +
         '<a href="#" id="zoomAutre' + element.id + '" title="Zoom sur la couche"' +
-        ' style="flex: none; color: #1c84c6; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' style="flex: none; color: #1c84c6; padding: 2px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-map-marker"></i>' +
         ' </a>' +
         '<a href="#" id="remAutre' + element.id + '" title="Supprimer la couche"' +
-        ' style="flex: none; color: #ed5565; padding: 1px 3px; text-decoration: none; cursor: pointer;">' +
+        ' style="flex: none; color: #ed5565; padding: 2px 3px; text-decoration: none; cursor: pointer;">' +
         ' <i class="fa fa-1x fa-trash"></i>' +
         ' </a>' +
         '</div>' +
         '<div id="optionsAutre' + element.id + '"' +
-        ' style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">' +
+        ' style="display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px;">' +
         '<span style="' + chipStyle() + '" title="Afficher / masquer la couche">' +
         ' <a href="#" id="visAutre' + element.id + '"' +
         ' style="color: #676a6c; padding: 1px; text-decoration: none; cursor: pointer;">' +

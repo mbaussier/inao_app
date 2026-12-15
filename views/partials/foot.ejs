@@ -1,10 +1,26 @@
 <!-- Pied de page, contient le pied de page, la déclaration des fichiers JS et l'appel des modals -->
 
-<!-- Sidebar de droite : pleine hauteur (de haut en bas), le cadre principal
-     (barre de menu + carte) se redimensionne pour occuper l'espace restant.
-     Poignée #geoinaoSidebarToggle pour rabattre / rouvrir le panneau.
+<!-- Sidebar de droite : pleine hauteur, elle concentre TOUTES les fonctions :
+     recherche d'appellation, recherche avancée (commune/parcelle),
+     couches chargées et fonds de carte. Plus d'onglets : tout est empilé
+     pour maximiser la place de la carte.
      Styles forcés (!important) pour prévaloir sur le thème inspinia. -->
 <style>
+    /* barre de navigation compacte + carte maximisée */
+    .navbar-static-top {
+        min-height: 54px !important;
+    }
+
+    .logoInao,
+    .navbar-brand img {
+        height: 40px !important;
+    }
+
+    #map {
+        top: 54px !important;
+        height: calc(100% - 54px - 26px) !important;
+    }
+
     /* le cadre principal (navbar + carte) laisse la place au panneau */
     body.geoinao-sidebar-open #page-wrapper {
         margin-right: 300px;
@@ -26,7 +42,8 @@
         height: 100vh !important;
         margin: 0 !important;
         z-index: 999 !important;
-        display: block !important;
+        display: flex !important;
+        flex-direction: column;
         background: #f3f3f4;
         border-left: 1px solid #e7eaec;
         box-shadow: -2px 0 6px rgba(0, 0, 0, 0.1);
@@ -40,13 +57,129 @@
     }
 
     #right-sidebar .sidebar-container {
+        display: flex;
+        flex-direction: column;
         height: 100% !important;
-        overflow-y: auto;
+        overflow: hidden;
     }
 
-    /* poignée de repli : barre verticale pleine hauteur, fine et discrète
-       mais bien repérable (léger dégradé + chevron centré).
-       Positionnée dynamiquement par le script (bord du panneau quand ouvert) */
+    /* -------- recherche d'appellation, en tête du dock -------- */
+    .geoinao-dock-search {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 10px 6px 10px;
+        background: #ffffff;
+        border-bottom: 1px solid #e7eaec;
+    }
+
+    .geoinao-dock-search > .fa-search {
+        color: #1c84c6;
+        font-size: 13px;
+        flex: none;
+    }
+
+    #search {
+        flex: 1 1 auto;
+        height: 32px;
+        padding: 4px 10px;
+        font-size: 12.5px;
+        border: 1px solid #e7eaec;
+        border-radius: 8px;
+        box-shadow: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #search:focus {
+        border-color: #1c84c6;
+        box-shadow: 0 0 0 3px rgba(28, 132, 198, 0.15);
+        outline: none;
+    }
+
+    /* -------- recherche avancée (commune / parcelle) -------- */
+    .geoinao-dock-advanced {
+        padding: 8px 10px 8px 10px;
+        background: #ffffff;
+        border-bottom: 1px solid #e7eaec;
+    }
+
+    #searchChooser {
+        height: 30px;
+        padding: 2px 8px;
+        font-size: 12px;
+        border: 1px solid #e7eaec;
+        border-radius: 8px;
+        box-shadow: none;
+    }
+
+    .geoinao-dock-advanced .form-group {
+        margin-bottom: 8px;
+    }
+
+    .geoinao-dock-advanced .form-control {
+        height: 32px;
+        font-size: 12.5px;
+        border-radius: 8px;
+        border: 1px solid #e7eaec;
+        box-shadow: none;
+        padding: 4px 10px;
+    }
+
+    .geoinao-dock-advanced .form-control:focus {
+        border-color: #1c84c6;
+        box-shadow: 0 0 0 3px rgba(28, 132, 198, 0.15);
+        outline: none;
+    }
+
+    .geoinao-dock-advanced label {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #676a6c;
+        padding-top: 6px;
+    }
+
+    #resultat {
+        max-height: 26vh;
+        overflow-y: auto;
+        margin-top: 4px;
+    }
+
+    #resultat .table > tbody > tr > td {
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        font-size: 12px;
+        padding: 5px 8px;
+    }
+
+    /* liste d'autocomplétion : dépasse si besoin */
+    #right-sidebar ul.typeahead {
+        max-height: 300px;
+        overflow-y: auto;
+        font-size: 12.5px;
+        border-radius: 10px;
+    }
+
+    /* -------- zone défilante : couches + fonds de carte -------- */
+    .geoinao-dock-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 10px 12px 10px;
+    }
+
+    .geoinao-dock-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #9aa0a6;
+        margin: 10px 0 6px 0;
+    }
+
+    #couches {
+        min-height: 30px;
+    }
+
+    /* -------- poignée de repli (desktop) -------- */
     #geoinaoSidebarToggle {
         position: fixed;
         top: 0;
@@ -80,20 +213,213 @@
         font-size: 12px;
         text-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
     }
+
+    /* -------- pied de page : une seule ligne, minuscule, sans fioriture -------- */
+    .footer.geoinao-footer {
+        margin: 0;
+        padding: 4px 10px 3px 10px;
+        font-size: 10px;
+        line-height: 1.3;
+        color: #676a6c;
+        background: transparent;
+        border-top: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 </style>
 
-<div class="footer">
-    <div class="pull-right">
-        <strong>Sources :</strong>
-        <span class="badge badge-primary">AOC/IGP INAO</span> &
-        <span class="badge badge-success">Fonds cartographiques Géoplateforme / IGN</span> &
-        <span class="badge badge-info">© OpenStreetMap contributors</span>
+<!-- Surcharge smartphone : ce bloc vient APRÈS le style desktop, il gagne
+     la cascade pour les règles !important communes (dock, poignée, carte) -->
+<style media="only screen and (max-width: 768px)">
+    body.geoinao-sidebar-open #page-wrapper {
+        margin-right: 0 !important;
+    }
 
-    </div>
-    <div>
-        <strong>Copyright</strong> INAO &copy; 2018-2027 — Application de visualisation des
-        <strong>Aires de production</strong> — mise à jour 2027
-    </div>
+    #map {
+        top: 54px !important;
+        height: calc(100% - 54px - 26px) !important;
+    }
+
+    /* dock : bottom sheet plein écran */
+    #right-sidebar {
+        top: auto !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 82vh !important;
+        border-left: none !important;
+        border-radius: 18px 18px 0 0 !important;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25) !important;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    #right-sidebar .geoinao-dock-scroll {
+        padding-bottom: 84px;
+    }
+
+    /* poignée : bouton flottant rond, centré en bas */
+    #geoinaoSidebarToggle {
+        top: auto !important;
+        bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+        left: 50% !important;
+        right: auto !important;
+        margin: 0 !important;
+        transform: translateX(-50%) !important;
+        width: 64px !important;
+        height: 48px !important;
+        border: none !important;
+        border-radius: 24px !important;
+        background: #1c84c6 !important;
+        color: #ffffff !important;
+        box-shadow: 0 6px 24px rgba(28, 132, 198, 0.5);
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    #geoinaoSidebarToggle:active {
+        transform: translateX(-50%) scale(0.94) !important;
+    }
+
+    /* champs du dock : taille tactile, évite le zoom auto iOS */
+    #search,
+    #searchChooser,
+    .geoinao-dock-advanced .form-control {
+        height: 44px !important;
+        font-size: 16px !important;
+        border-radius: 12px !important;
+        padding: 8px 12px !important;
+    }
+
+    .geoinao-dock-search {
+        padding: 12px 12px 8px 12px;
+    }
+
+    /* saisie parcelle : empilée */
+    #right-sidebar #paramParcelle .col-sm-5,
+    #right-sidebar #paramParcelle .col-sm-2 {
+        width: 100%;
+        float: none;
+        margin-bottom: 10px;
+    }
+
+    #right-sidebar #parcelleSearcher {
+        height: 44px;
+        width: 100%;
+        border-radius: 12px;
+        font-size: 16px;
+    }
+
+    #right-sidebar #resultat {
+        max-height: 24vh;
+    }
+
+    #right-sidebar #resultat .table > tbody > tr > td {
+        padding: 9px 10px;
+        font-size: 14px;
+    }
+
+    #right-sidebar ul.typeahead {
+        font-size: 15px;
+        max-height: 260px;
+        border-radius: 12px;
+    }
+
+    #right-sidebar ul.typeahead li > a {
+        padding: 11px 14px;
+    }
+
+    .geoinao-dock-label {
+        font-size: 11px;
+        margin: 12px 0 8px 0;
+    }
+
+    /* encarts : tactiles */
+    .geoinao-card {
+        padding: 8px 10px 8px 11px !important;
+        font-size: 14px !important;
+        border-radius: 10px !important;
+        margin-bottom: 8px !important;
+        border-left-width: 5px !important;
+    }
+
+    .geoinao-card .fa {
+        font-size: 15px !important;
+    }
+
+    .geoinao-card a {
+        padding: 10px !important;
+    }
+
+    .geoinao-card > div:first-child > span[title] {
+        font-size: 14px !important;
+    }
+
+    #couches span[style*="border-radius: 10px"] {
+        padding: 6px 12px 6px 6px !important;
+        font-size: 13px !important;
+    }
+
+    /* fenêtre d'interrogation : carte basse flottante */
+    #listappel {
+        position: fixed;
+        top: auto !important;
+        bottom: 12px;
+        left: 10px !important;
+        right: 10px;
+        margin: 0 !important;
+        width: auto !important;
+        z-index: 1200;
+    }
+
+    #listappel .ibox {
+        border-radius: 16px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+        max-height: 52vh;
+    }
+
+    #listappel .ibox-title h5 {
+        font-size: 14px;
+    }
+
+    #listappel .btn-group a {
+        font-size: 13px;
+        padding: 8px 4px;
+    }
+
+    /* encart d'information double-clic */
+    #geoinaoDblclickHint {
+        top: 10px;
+        max-width: calc(100% - 20px);
+        white-space: normal;
+        font-size: 12px;
+        border-radius: 14px;
+        padding: 10px 14px;
+    }
+
+    /* boutons de carte : taille tactile */
+    .ol-control button {
+        width: 44px !important;
+        height: 44px !important;
+        font-size: 18px !important;
+        border-radius: 10px !important;
+    }
+
+    #mesureur,
+    #supprimeur {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .footer.geoinao-footer {
+        font-size: 9px;
+        padding: 3px 6px 2px 6px;
+    }
+</style>
+
+<div class="footer geoinao-footer">
+    Sources : INAO · Fonds cartographiques Géoplateforme / IGN · © OpenStreetMap contributors · © INAO 2018-2027 · mise à jour 2027
 </div>
 
 </div>
@@ -103,57 +429,50 @@
 
 <div id="right-sidebar">
     <div class="sidebar-container">
-        <ul class="nav nav-tabs navs-2">
-            <li class="active">
-                <a data-toggle="tab" href="#tab-1">
-                    Couches
-                </a>
-            </li>
-          
-            <li class="">
-                <a data-toggle="tab" href="#tab-3">
-                    Fonds de carte 
-                </a>
-            </li>
-        </ul>
-        <div class="tab-content">
-            <!--debut onglet couche-->
-            <div id="tab-1" class="tab-pane active">
 
-                <div class="ibox">
-                    <div class="ibox-content col-sm-12">
-                        <ul class="sortable-list connectList agile-list" id="couches">
-                            <!-- les couches se mettent ici-->
+        <!-- recherche d'appellation, toujours apparente en tête du dock -->
+        <div class="geoinao-dock-search">
+            <i class="fa fa-search"></i>
+            <input type="text" id="search" placeholder="Chercher une appellation..." class="input form-control typeahead" autocomplete="off">
+        </div>
 
-                        </ul>
-                    </div>
+        <!-- recherche avancée : commune / parcelle -->
+        <div class="geoinao-dock-advanced">
+            <select class="form-control" id="searchChooser">
+                <option value="empty" selected="selected">Rechercher par…</option>
+                <option value="commune">commune</option>
+                <option value="parcelle">parcelle</option>
+            </select>
+            <div id="formloader">
+
+            </div>
+            <div class="tailleur" id="resultat" style="display: none;">
+                <div class="table-responsive full-height-scroll">
+                    <table class="table table-striped table-hover">
+                        <tbody id="resultatable">
+
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-            
-            <!--debut onglet Params-->
-            <div id="tab-3" class="tab-pane">
-
-              
-                    <div  id="coucheIGN">
-                       
-       
-                    </div>
-              
-               
-                <!--div class="sidebar-content">
-                    <h4>Paramètres</h4>
-                    <div class="small">
-                        Lorem ipsum dolor dolor test
-                    </div>
-                </div-->
 
             </div>
-            <!--fin onglet params-->
+        </div>
+
+        <!-- zone défilante : couches chargées puis fonds de carte -->
+        <div class="geoinao-dock-scroll">
+            <div class="geoinao-dock-label">Couches</div>
+            <ul class="sortable-list connectList agile-list" id="couches">
+                <!-- les couches se mettent ici-->
+
+            </ul>
+
+            <div class="geoinao-dock-label">Fonds de carte</div>
+            <div id="coucheIGN">
+
+            </div>
         </div>
 
     </div>
-
-
 
 </div>
 
@@ -240,12 +559,12 @@
         var $toggle = $('#geoinaoSidebarToggle');
         var $icon = $('#geoinaoSidebarToggleIcon');
 
-        /** applique l'état ouvert/rabattu, redimensionne le cadre principal et place la poignée */
         /** écran tactile étroit (smartphone) : dock en bottom sheet */
         function isMobileLayout() {
             return window.matchMedia('(max-width: 768px)').matches;
         }
 
+        /** applique l'état ouvert/rabattu, redimensionne le cadre principal et place la poignée */
         function setSidebarOpen(open) {
             $sidebar.toggleClass('geoinao-closed', !open);
             $('body').toggleClass('geoinao-sidebar-open', open);
@@ -255,7 +574,7 @@
                 $icon.removeClass('fa-chevron-right fa-chevron-left fa-chevron-up fa-chevron-down')
                      .addClass(open ? 'fa-chevron-down' : 'fa-chevron-up');
             } else {
-                /* desktop : comportement inchangé (poignée latérale) */
+                /* desktop : poignée latérale */
                 $toggle.css({ left: '', right: open ? SIDEBAR_WIDTH + 'px' : '0' });
                 $icon.removeClass('fa-chevron-right fa-chevron-left fa-chevron-up fa-chevron-down')
                      .addClass(open ? 'fa-chevron-right' : 'fa-chevron-left');

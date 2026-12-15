@@ -152,54 +152,13 @@ MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
                 <nav class="navbar navbar-static-top" role="navigation">
                     <div class="navbar-header">
 
-                        <!-- logo de l'inao-->
+                        <!-- logo de l'inao. La recherche (appellations, communes,
+                             parcelles) est désormais dans le panneau des couches,
+                             pour maximiser la place de la carte -->
                         <a href="https://www.inao.gouv.fr/" target="_blank" class="navbar-brand">
                             <img src="/images/Configuration_inao_logo.png" class="logoInao">
                         </a>
 
-                        <!--Bouton de recherche pour le mobile-->
-                        <div class="dropdown searchMobile text-center">
-                            <a class="dropdown-toggle" data-toggle="dropdown" href="#">
-                                <i class="fa fa-search fa-2x"></i>
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu">
-                                <li>
-                                    <div class="input-group">
-                                        <input type="text" id="searchM" placeholder="chercher une Appellation" class="input form-control typeahead">
-                                    </div>
-                                </li>
-
-                            </ul>
-                        </div>
-
                     </div>
-
-                    <!-- élément de l'entete (form recherche et menu)-->
-                    <ul class="nav navbar-top-links ">
-
-
-                        <!-- recherche sur ecran de dimension supérieure à 768px-->
-                        <li class="recherche ">
-                            <div class=" searchGroup1">
-                                <form onsubmit="return false;">
-                                    <div class="input-group inputSearch1" id="multiple-datasets">
-                                        <input type="text" id="search" placeholder="Chercher une appellation..." class="input form-control typeahead "
-                                            autocomplete="off">
-                                        <!--form-control -->
-
-                                        <span class="input-group-btn">
-                                            <button type="button" class="btn btn btn-primary" id="AutreRecherche">
-                                                <i class="fa fa-plus fa-1x"></i>
-                                            </button>
-                                        </span>
-                                    </div>
-
-                                </form>
-                            </div>
-                        </li>
-
-
-                    </ul>
-
                 </nav>
             </div>
