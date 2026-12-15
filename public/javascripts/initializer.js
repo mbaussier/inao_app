@@ -48,7 +48,15 @@ var map = new ol.Map({
   target: 'map',
   renderer: 'canvas', //canvas,WebGL,DOM
   view: view,
+  /* rotation : uniquement au pincement à DEUX doigts bien tourné.
+     La rotation par défaut (PinchRotate) est trop sensible : elle se
+     déclenchait quasiment dès que deux doigts touchaient l'écran, y
+     compris lors d'un simple zoom. On la remplace par la même
+     interaction avec un seuil d'angle élevé : il faut tordre les
+     doigts d'un angle net (~35°) avant que la carte ne pivote. */
+  interactions: ol.interaction.defaults({ pinchRotate: false })
 });
+map.addInteraction(new ol.interaction.PinchRotate({ threshold: 0.6 }));
 
 /* le double-clic sert désormais à l'interrogation (analyse des
    délimitations présentes à un endroit) : on désactive le zoom
