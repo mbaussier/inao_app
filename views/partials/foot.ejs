@@ -241,12 +241,25 @@
         var $icon = $('#geoinaoSidebarToggleIcon');
 
         /** applique l'état ouvert/rabattu, redimensionne le cadre principal et place la poignée */
+        /** écran tactile étroit (smartphone) : dock en bottom sheet */
+        function isMobileLayout() {
+            return window.matchMedia('(max-width: 768px)').matches;
+        }
+
         function setSidebarOpen(open) {
             $sidebar.toggleClass('geoinao-closed', !open);
             $('body').toggleClass('geoinao-sidebar-open', open);
-            $toggle.css('right', open ? SIDEBAR_WIDTH + 'px' : '0');
-            $icon.removeClass('fa-chevron-right fa-chevron-left')
-                 .addClass(open ? 'fa-chevron-right' : 'fa-chevron-left');
+            if (isMobileLayout()) {
+                /* mobile : bouton flottant centré en bas, flèches verticales */
+                $toggle.css({ right: '', left: '50%' });
+                $icon.removeClass('fa-chevron-right fa-chevron-left fa-chevron-up fa-chevron-down')
+                     .addClass(open ? 'fa-chevron-down' : 'fa-chevron-up');
+            } else {
+                /* desktop : comportement inchangé (poignée latérale) */
+                $toggle.css({ left: '', right: open ? SIDEBAR_WIDTH + 'px' : '0' });
+                $icon.removeClass('fa-chevron-right fa-chevron-left fa-chevron-up fa-chevron-down')
+                     .addClass(open ? 'fa-chevron-right' : 'fa-chevron-left');
+            }
             try {
                 window.localStorage.setItem(STORAGE_KEY, open ? '1' : '0');
             } catch (e) { /* stockage indisponible : on ignore */ }
@@ -257,6 +270,12 @@
                 }
             }, 350);
         }
+
+        /* rotation / redimensionnement : on réapplique l'état courant
+           pour repositionner la poignée selon le mode (desktop / mobile) */
+        $(window).on('resize', function () {
+            setSidebarOpen(!$sidebar.hasClass('geoinao-closed'));
+        });
 
         $toggle.on('click', function () {
             setSidebarOpen($sidebar.hasClass('geoinao-closed'));
@@ -270,13 +289,14 @@
             }
         };
 
-        /* état initial : ouvert par défaut au premier chargement,
-           puis état mémorisé par l'utilisateur */
+        /* état initial : desktop -> ouvert par défaut au premier chargement ;
+           mobile -> rabattu pour ne pas couvrir la carte.
+           Puis état mémorisé par l'utilisateur */
         var memo = null;
         try {
             memo = window.localStorage.getItem(STORAGE_KEY);
         } catch (e) { /* ignore */ }
-        setSidebarOpen(memo === null ? true : memo === '1');
+        setSidebarOpen(memo === null ? !isMobileLayout() : memo === '1');
     });
 </script>
 
