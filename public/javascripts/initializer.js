@@ -288,11 +288,31 @@ function addInteraction() {
     map.un("singleclick", showDblclickHint);
     // set sketch
     sketch = evt.feature;
+    /* l'aire s'affiche et se met à jour à chaque sommet posé : branché
+       sur les changements de la géométrie, cela fonctionne aussi bien
+       au doigt (mobile) qu'à la souris (desktop), contrairement au
+       seul évènement pointermove, inexistant sur écran tactile */
+    evt.feature.getGeometry().on('change', function (e) {
+      var geom = e.target;
+      if (geom instanceof ol.geom.Polygon) {
+        if (measureTooltipElement) {
+          measureTooltipElement.innerHTML = formatArea(geom);
+        }
+        if (measureTooltip) {
+          measureTooltip.setPosition(geom.getInteriorPoint().getCoordinates());
+        }
+      }
+    });
   });
 
   map.on('pointermove', pointerMoveHandler);
 
   draw.on('drawend', function (evt) {
+    // surface finale : on l'écrit explicitement dans l'étiquette
+    var aireFinale = formatArea(evt.feature.getGeometry());
+    if (measureTooltipElement) {
+      measureTooltipElement.innerHTML = aireFinale;
+    }
     // l'étiquette de la mesure terminée devient statique (orange)
     measureTooltipElement.className = 'tooltip tooltip-static';
     measureTooltip.setOffset([0, -7]);
