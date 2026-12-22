@@ -15,6 +15,14 @@ window.addEventListener('beforeunload', (event) => {
 
 $(document).ready(() => {
 
+    /* les boutons d'action des encarts sont des liens href="#" : sans
+       preventDefault, chaque clic naviguait vers « # » (l'application
+       remontait / se rechargeait selon le navigateur, et le zoom récent
+       était perdu). Neutralisé ici une fois pour toutes. */
+    $(document).on('click', 'a[href="#"]', function (e) {
+        e.preventDefault();
+    });
+
     /**config geoportail */
     //GeoportailConfig();
     initialisation();
@@ -28,6 +36,9 @@ $(document).ready(() => {
     $("#mesureur").on('click', mesureurOnclick);
 
     $("#supprimeur").on('click', supprimeurOnclick);
+
+    /** localisation GPS : affiche / masque la position de l'utilisateur */
+    $("#geoloc").on('click', geolocOnclick);
 
     /**outils d'interrogation au clic : choix du type d'aire à interroger */
     $("#btnAiresParcellaires").on('click', () => loadAiresByType(2));
@@ -146,8 +157,12 @@ function enableDisableInteract() {
         map.addInteraction(dragPan);
         map.addInteraction(mousezoom);
 
-        map.on("dblclick", mapOnClick);
-        map.on("singleclick", showDblclickHint);
+        /* pendant une mesure, on ne rebranche pas l'interrogation :
+           le double-clic doit finaliser le tracé */
+        if (typeof compteur === 'undefined' || !compteur) {
+            map.on("dblclick", mapOnClick);
+            map.on("singleclick", showDblclickHint);
+        }
 
     });
 

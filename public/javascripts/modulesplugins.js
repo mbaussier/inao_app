@@ -19,19 +19,26 @@ function initialisation() {
     
  
     try {
-        setIgnLayer('https://data.gepf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
+        setIgnLayer('https://data.geopf.fr/wmts','GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 0.7, 'Plan IGN', false);
         /**
          * SCAN 25 (accès restreint) : les anciennes adresses wxs.ign.fr ne répondent
          * plus depuis la bascule Géoplateforme. Pour le réactiver : créer une clé
          * HASH sur cartes.gouv.fr (compte Géoplateforme INAO) puis utiliser
          * https://data.geopf.fr/private/wmts?...&apikey=[CLE_HASH]
          * Exemple (à décommenter avec votre clé) :
-         * setIgnLayer('https://data.gepf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
+         * setIgnLayer('https://data.geopf.fr/private/wmts?apikey=[CLE_HASH]','GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR', 0.7, 'Scan25 IGN', false);
          */
         setIgnLayer('https://data.geopf.fr/wmts','ORTHOIMAGERY.ORTHOPHOTOS', 0.7, 'Ortho', false);
-        setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', false);
+        /**
+         * CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE (raster) a été retirée du
+         * catalogue Géoplateforme : le cadastre est couvert par le PCI Vecteur
+         * (CADASTRALPARCELS.PARCELLAIRE_EXPRESS) ci-dessous.
+         * setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_GRAPHIQUE', 0.4, 'Cadastre (parcellaire graphique)', false);
+         */
         setIgnLayer('https://data.geopf.fr/wmts','CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 0.7, 'PCI Vecteur', false);
-        setIgnLayer('https://data.gepf.fr/wmts','LIMITES_ADMINISTRATIVES_EXPRESS.LATEST', 0.7, 'Limites Administratives', false);
+        /* Limites administratives : plus distribuée en WMTS sur la Géoplateforme,
+           on passe par le service WMS-Raster (ADMIN EXPRESS COG carto) */
+        setIgnWmsLayer('https://data.geopf.fr/wms-r','ADMINEXPRESS-COG-CARTO-PE.2025', 0.7, 'Limites administratives', false);
 
     } catch (error) {
         console.log(error);
@@ -105,7 +112,7 @@ function checkformat(name) {
         case "ORTHOIMAGERY.ORTHOPHOTOS": { format= "image/jpeg"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2": { format= "image/png"; break;}
         case "CADASTRALPARCELS.PARCELLAIRE_EXPRESS": { format= "image/png"; break;}
-        case "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST": { format= "image/png"; break;}
+        case "LIMITES.ADMINISTRATIVES": { format= "image/png"; break;}
         case "GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN25TOUR": { format= "image/jpeg"; break;}
         default: {  format= "image/jpeg"; }
     }
@@ -164,6 +171,36 @@ function setIgnLayer(url,name, opacity, libelle, visibility) {
             opacity: opacity
         })
 
+    );
+    appendIgnparams(name, libelle, visibility);
+}
+
+/**
+ * @function setIgnWmsLayer Initialise une couche IGN servie en WMS-Raster
+ * (utilisé pour les couches qui ne sont plus diffusées en WMTS sur la
+ * Géoplateforme, ex. Limites administratives / ADMIN EXPRESS).
+ * @param {string} url    service WMS (ex. https://data.geopf.fr/wms-r)
+ * @param {string} name   nom technique de la couche
+ * @param {Float} opacity opacité, entre 0 et 1
+ * @param {string} libelle nom affiché à l'écran
+ * @param {Boolean} visibility visibilité initiale
+ */
+function setIgnWmsLayer(url, name, opacity, libelle, visibility) {
+    map.addLayer(
+        new ol.layer.Tile({
+            name: name,
+            source: new ol.source.TileWMS({
+                url: url,
+                params: {
+                    'LAYERS': name,
+                    'VERSION': '1.3.0',
+                    'FORMAT': 'image/png'
+                },
+                crossOrigin: 'anonymous'
+            }),
+            visible: visibility,
+            opacity: opacity
+        })
     );
     appendIgnparams(name, libelle, visibility);
 }
@@ -706,12 +743,21 @@ function changeAppellationColor(id_aire, hex, rgba) {
  * @param {number} id_aire id de la zone
  */
 function zoomAppellationGroup(id_aire) {
-    let layer = getLayer("geo" + id_aire);
-    if (layer != undefined) {
+    /* l'aire géographique est la cible ; s'il n'y en a pas (ou si son
+       étendue est encore vide, chargement en cours), on accepte les
+       aires parcellaires puis API comme repli pour que le zoom
+       fonctionne dans tous les cas */
+    let prefixes = ["geo", "airePar", "api"];
+    for (let i = 0; i < prefixes.length; i++) {
+        let layer = getLayer(prefixes[i] + id_aire);
+        if (layer == undefined) {
+            continue;
+        }
         let extent = layer.getSource().getExtent();
         if (extent && !ol.extent.isEmpty(extent)) {
             map.getView().fit(extent, map.getSize());
             map.updateSize();
+            return;
         }
     }
 }

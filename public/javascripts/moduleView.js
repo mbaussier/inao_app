@@ -15,17 +15,37 @@ function showMapButtons() {
     $("#popup").appendTo(
         $('.ol-overlaycontainer')
     );
+    /* les boutons rejoignent le conteneur du zoom, et lui seul :
+       $('.ol-control') désigne aussi le contrôle d'attribution (« i »),
+       ce qui clonait les boutons par-dessus ce dernier */
     $("#mesureur").appendTo(
-        $('.ol-control')
+        $('.ol-zoom')
     );
     $("#supprimeur").appendTo(
-        $('.ol-control')
+        $('.ol-zoom')
+    );
+    $("#geoloc").appendTo(
+        $('.ol-zoom')
     );
     $("#mesureur").show();
     $("#supprimeur").show();
+    $("#geoloc").show();
 }
 
 /**
+/**
+ * @function geoinaoQuitDockForMap
+ * @description sur mobile, rabat le dock plein écran pour rendre la carte
+ * visible : utilisé par les actions qui recentrent la vue (zoom sur une
+ * aire, chargement d'une parcelle). Sans effet sur desktop.
+ */
+function geoinaoQuitDockForMap() {
+    if (window.geoinaoIsMobile && window.geoinaoIsMobile() &&
+        typeof window.geoinaoCloseSidebar === 'function') {
+        window.geoinaoCloseSidebar();
+    }
+}
+
 /**
  * @function resetSearchPanel
  * @description réinitialise la boîte de recherche avancée : sélecteur
@@ -46,7 +66,14 @@ function resetSearchPanel() {
  * et la réinitialise pour la prochaine ouverture
  */
 function hidePopup() {
+    /* sur mobile, la recherche avancée est intégrée en permanence au dock :
+       pas de fenêtre flottante à ouvrir / fermer, on ne fait rien */
+    function estMobile() {
+        return window.geoinaoIsMobile && window.geoinaoIsMobile();
+    }
+
     $("#AutreRecherche").on('click', () => {
+        if (estMobile()) return;
         $("#popup").toggle();
         /* refermé : on réinitialise la recherche pour la prochaine ouverture */
         if (!$("#popup").is(":visible")) {
@@ -62,6 +89,7 @@ function hidePopup() {
     /* fermeture au clavier : touche Échap (comportement "panneau macOS") */
     $(document).on('keydown', (e) => {
         if (e.key === 'Escape') {
+            if (estMobile()) return;
             $("#popup").css("display", "none");
             resetSearchPanel();
         }
@@ -83,6 +111,10 @@ function hidePopup() {
  * @param {string} color couleur (hexadécimal) affectée à l'appellation
  */
 function createAppelationRow(data, color) {
+    /** une couche est ajoutée : on déplie le dock pour la rendre visible */
+    if (typeof window.geoinaoOpenSidebar === 'function') {
+        window.geoinaoOpenSidebar();
+    }
     $("#couches").prepend(
         '<li class="geoinao-card" id="couche' + data.id_aire + '"' +
         ' style="list-style: none; margin: 0 0 6px 0; padding: 7px 9px 6px 10px; background: #ffffff;' +
@@ -155,9 +187,11 @@ function coucheAppellationParams(data, color) {
         $('#cpApp' + data.id_aire).css({ 'color': hex });
     });
 
-    /** zoom : recentre sur l'aire géographique uniquement */
+    /** zoom : recentre sur l'aire géographique uniquement ;
+        sur mobile on rabat le dock pour que le zoom soit visible */
     $("#appZoom" + data.id_aire).on('click', () => {
         zoomAppellationGroup(data.id_aire);
+        geoinaoQuitDockForMap();
     });
 
     /** œil de groupe : coche/décoche les 3 aires d'un coup */
@@ -672,6 +706,7 @@ function appendParcelle(parcelle) {
     );
     $("#loaderPar" + parcelle.id).on('click', () => {
         loadParcelle(parcelle.id);
+        geoinaoQuitDockForMap();
     });
 }
 
@@ -704,6 +739,10 @@ function searchParcelle() {
 function SearchRow(data, type) {
     let element = returnElement(data, type);
     let str = type.substring(0, 3);
+    /** une couche est ajoutée : on déplie le dock pour la rendre visible */
+    if (typeof window.geoinaoOpenSidebar === 'function') {
+        window.geoinaoOpenSidebar();
+    }
     /** couleur initiale des couches commune / parcelle */
     let color = '#f8ac59';
     let libelle = (type === 'commune') ? 'Commune' : 'Parcelle';
@@ -775,6 +814,7 @@ function searchRomParams(id, str) {
     });
     $("#zoomAutre" + id).on('click', () => {
         zoomExtentVectorLayer(name);
+        geoinaoQuitDockForMap();
     });
 
 

@@ -80,18 +80,544 @@
         font-size: 12px;
         text-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
     }
+
+    /* emplacements mobiles (recherche d'appellation + recherche avancée) :
+       vides et invisibles sur desktop ; le script d'adaptation y déplace
+       les éléments correspondants uniquement sur smartphone */
+    #geoinaoDockSearchSlot,
+    #geoinaoDockAdvancedSlot,
+    #geoinaoMobileSearchTabs,
+    #geoinaoDockViewTabs {
+        display: none;
+    }
+
+    /* localisation GPS : bouton proposé sur l'interface mobile uniquement */
+    #geoloc {
+        display: none !important;
+    }
+</style>
+
+<!-- Interface smartphone : ce bloc ne s'applique QUE sur mobile.
+     Sur desktop, l'interface d'origine est restituée intégralement
+     (barre de titre avec recherche, onglets du panneau, pied de page
+     classique). Ici : barre de titre masquée, logo flottant, recherche
+     intégrée au dock, onglets remplacés par une pile, bottom sheet,
+     poignée flottante, cibles tactiles, pied de page sur une ligne. -->
+<style media="only screen and (max-width: 768px)">
+    /* barre de titre masquée : le logo INAO flotte sur la carte */
+    .row.border-bottom {
+        display: none !important;
+    }
+
+    /* logo flottant discret : petit, sans cadre ni ombre, légèrement estompé */
+    #geoinaoLogoFloat {
+        display: flex !important;
+        top: calc(10px + env(safe-area-inset-top));
+        left: calc(16px + env(safe-area-inset-left));
+        padding: 3px 5px 3px 3px;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        opacity: 0.7;
+    }
+
+    #geoinaoLogoFloat img {
+        height: 22px;
+    }
+
+    #geoinaoLogoFloat:hover,
+    #geoinaoLogoFloat:active {
+        background: transparent;
+        opacity: 1;
+    }
+
+    /* aucun pictogramme de loupe dans les outils de recherche */
+    #right-sidebar .fa-search,
+    #geoinaoDockSearchSlot .fa-search,
+    #geoinaoDockAdvancedSlot .fa-search {
+        display: none !important;
+    }
+
+    /* -------- outil de recherche unifié : sélecteur Appellation / Commune / Parcelle -------- */
+    /* masquage piloté par le script : spécificité supérieure aux règles
+       d'affichage !important des emplacements (sélecteurs par identifiant) */
+    #geoinaoDockViewTabs.geoinao-hidden,
+    #geoinaoMobileSearchTabs.geoinao-hidden,
+    #geoinaoDockSearchSlot.geoinao-hidden,
+    #geoinaoDockAdvancedSlot.geoinao-hidden,
+    #right-sidebar .tab-content.geoinao-hidden,
+    #right-sidebar .tab-pane.geoinao-hidden,
+    .geoinao-hidden {
+        display: none !important;
+    }
+
+    /* -------- bascule Recherche / Couches : la vue du dock en plein écran -------- */
+    #geoinaoDockViewTabs {
+        display: flex !important;
+        gap: 6px;
+        padding: 10px 12px;
+        background: #ffffff;
+        border-bottom: 1px solid #e7eaec;
+    }
+
+    .geoinao-view-btn {
+        flex: 1 1 0;
+        height: 44px;
+        font-size: 13.5px;
+        font-weight: 700;
+        border: 1px solid #e7eaec;
+        border-radius: 12px;
+        background: #f3f3f4;
+        color: #676a6c;
+        outline: none;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .geoinao-view-btn.active {
+        background: #1c84c6;
+        border-color: #1c84c6;
+        color: #ffffff;
+    }
+
+    #geoinaoMobileSearchTabs {
+        display: flex !important;
+        gap: 6px;
+        padding: 10px 12px 8px 12px;
+        background: #ffffff;
+        border-bottom: 1px solid #e7eaec;
+    }
+
+    .geoinao-seg-btn {
+        flex: 1 1 0;
+        height: 44px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid #e7eaec;
+        border-radius: 12px;
+        background: #f3f3f4;
+        color: #676a6c;
+        outline: none;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .geoinao-seg-btn.active {
+        background: #1c84c6;
+        border-color: #1c84c6;
+        color: #ffffff;
+    }
+
+    /* le sélecteur déroulant est remplacé par le sélecteur segmenté */
+    #popup.geoinao-docked #searchChooser {
+        display: none !important;
+    }
+
+    /* carte plein écran, ne laisse que la ligne de pied de page */
+    #map {
+        top: 0 !important;
+        height: calc(100% - 26px) !important;
+    }
+
+    body.geoinao-sidebar-open #page-wrapper {
+        margin-right: 0 !important;
+    }
+
+    /* dock plein écran : le logo flottant et l'encart d'information
+       ne doivent pas passer par-dessus. La fenêtre d'interrogation,
+       elle, reste visible AU-DESSUS du dock : sélectionner une aire
+       dans ses résultats ajoute une couche (le dock s'ouvre), sans
+       faire disparaître la fenêtre pour autant. */
+    body.geoinao-sidebar-open #geoinaoLogoFloat,
+    body.geoinao-sidebar-open #geoinaoDblclickHint {
+        display: none !important;
+    }
+
+    /* la fenêtre d'interrogation passe devant le dock (z-index supérieur),
+       décalée au-dessus du bouton flottant pour rester lisible et cliquable */
+    #listappel {
+        z-index: 1200 !important;
+        bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+    }
+
+    /* dock : plein écran */
+    #right-sidebar {
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        border-left: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding-bottom: env(safe-area-inset-bottom);
+        display: flex !important;
+        flex-direction: column;
+    }
+
+    #right-sidebar .sidebar-container {
+        display: flex;
+        flex-direction: column;
+        height: 100% !important;
+        overflow: hidden;
+    }
+
+    /* -------- recherche d'appellation : emplacement en tête du dock -------- */
+    #geoinaoDockSearchSlot {
+        display: flex !important;
+        align-items: center;
+        padding: 12px 12px 8px 12px;
+        background: #ffffff;
+        border-bottom: 1px solid #e7eaec;
+    }
+
+    #geoinaoDockSearchSlot .input-group {
+        display: flex !important;
+        width: 100%;
+    }
+
+    /* le bloc déplacé depuis la barre de titre (.searchGroup1) et son
+       formulaire doivent occuper toute la largeur : éléments flex, ils
+       se dimensionnaient sur la largeur intrinsèque du champ, et le
+       width:100% de celui-ci n'avait alors aucun espace à remplir */
+    #geoinaoDockSearchSlot .searchGroup1 {
+        width: 100% !important;
+        padding: 0 !important;
+    }
+
+    #geoinaoDockSearchSlot .searchGroup1 form {
+        display: flex !important;
+        width: 100%;
+    }
+
+    /* le champ de recherche occupe toute la largeur : le groupe bouton
+       (bouton « + » de la fenêtre flottante, déjà masqué) disparaît */
+    #geoinaoDockSearchSlot .input-group-btn {
+        display: none !important;
+    }
+
+    #right-sidebar #search {
+        flex: 1 1 auto;
+        width: 100%;
+        height: 44px !important;
+        font-size: 16px !important;
+        border-radius: 12px !important;
+        padding: 8px 12px !important;
+        border: 1px solid #e7eaec;
+        box-shadow: none;
+    }
+
+    /* champ d'appellation identique aux champs commune / parcelle :
+        pleine largeur et liseret bleu au focus (focus automatique
+        à l'entrée dans la vue Recherche, mode Appellation) */
+    #right-sidebar #search:focus {
+        border-color: #1c84c6;
+        box-shadow: 0 0 0 3px rgba(28, 132, 198, 0.15);
+        outline: none;
+    }
+
+    /* sur mobile, la recherche avancée est toujours visible dans le dock :
+       le bouton d'ouverture de la fenêtre flottante ne sert plus */
+    #right-sidebar #AutreRecherche {
+        display: none !important;
+    }
+
+    /* -------- recherche avancée : le popup est arrimé au dock -------- */
+    #geoinaoDockAdvancedSlot {
+        display: block !important;
+        background: #ffffff;
+        border-bottom: 1px solid #e7eaec;
+        padding-bottom: 8px;
+    }
+
+    #popup.geoinao-docked {
+        position: static !important;
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+
+    #popup.geoinao-docked .geoinao-search-head {
+        display: none !important;
+    }
+
+    #popup.geoinao-docked .geoinao-search-body {
+        padding: 12px 12px 0 12px;
+    }
+
+    #popup.geoinao-docked .form-control,
+    #popup.geoinao-docked select {
+        height: 44px !important;
+        font-size: 16px !important;
+        border-radius: 12px !important;
+    }
+
+    #popup.geoinao-docked label {
+        font-size: 13px;
+    }
+
+    #popup.geoinao-docked ul.typeahead {
+        font-size: 15px;
+        max-height: 260px;
+        border-radius: 12px;
+    }
+
+    #popup.geoinao-docked ul.typeahead li > a {
+        padding: 11px 14px;
+    }
+
+    #popup.geoinao-docked #resultat {
+        max-height: 24vh;
+    }
+
+    #popup.geoinao-docked #resultat .table > tbody > tr > td {
+        padding: 9px 10px;
+        font-size: 14px;
+    }
+
+    /* saisie parcelle : empilée */
+    #popup.geoinao-docked #paramParcelle .col-sm-5,
+    #popup.geoinao-docked #paramParcelle .col-sm-2 {
+        width: 100%;
+        float: none;
+        margin-bottom: 10px;
+    }
+
+    #popup.geoinao-docked #parcelleSearcher {
+        height: 44px;
+        width: 100%;
+        border-radius: 12px;
+        font-size: 16px;
+    }
+
+    /* -------- onglets remplacés par une pile : les deux panneaux empilés -------- */
+    #right-sidebar .nav-tabs {
+        display: none !important;
+    }
+
+    #right-sidebar .tab-content {
+        display: block !important;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 12px 90px 12px;
+    }
+
+    #right-sidebar .tab-pane {
+        display: block !important;
+        opacity: 1 !important;
+    }
+
+    #right-sidebar #tab-1::before,
+    #right-sidebar #tab-3::before {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #9aa0a6;
+        margin: 12px 0 8px 0;
+    }
+
+    #right-sidebar #tab-1::before {
+        content: "Couches";
+    }
+
+    #right-sidebar #tab-3::before {
+        content: "Fonds de carte";
+    }
+
+    #right-sidebar .ibox {
+        border: none;
+        box-shadow: none;
+        background: transparent;
+    }
+
+    #right-sidebar .ibox-content {
+        padding: 0;
+    }
+
+    /* -------- poignée : bouton flottant rond, centré en bas -------- */
+    #geoinaoSidebarToggle {
+        top: auto !important;
+        bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+        left: 50% !important;
+        right: auto !important;
+        margin: 0 !important;
+        transform: translateX(-50%) !important;
+        width: 64px !important;
+        height: 48px !important;
+        border: none !important;
+        border-radius: 24px !important;
+        background: #1c84c6 !important;
+        color: #ffffff !important;
+        box-shadow: 0 6px 24px rgba(28, 132, 198, 0.5);
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    #geoinaoSidebarToggle:active {
+        transform: translateX(-50%) scale(0.94) !important;
+    }
+
+    /* -------- encarts de couches : taille tactile -------- */
+    .geoinao-card {
+        padding: 8px 10px 8px 11px !important;
+        font-size: 14px !important;
+        border-radius: 10px !important;
+        margin-bottom: 8px !important;
+        border-left-width: 5px !important;
+    }
+
+    .geoinao-card .fa {
+        font-size: 15px !important;
+    }
+
+    .geoinao-card a {
+        padding: 10px !important;
+    }
+
+    .geoinao-card > div:first-child > span[title] {
+        font-size: 14px !important;
+    }
+
+    #couches span[style*="border-radius: 12px"],
+    #couches span[style*="border-radius: 10px"] {
+        padding: 6px 12px 6px 6px !important;
+        font-size: 13px !important;
+    }
+
+    /* -------- fenêtre d'interrogation : carte basse flottante -------- */
+    #listappel {
+        position: fixed;
+        top: auto !important;
+        bottom: 12px;
+        left: 10px !important;
+        right: 10px;
+        margin: 0 !important;
+        width: auto !important;
+        z-index: 1200;
+    }
+
+    #listappel .ibox {
+        border-radius: 16px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+        max-height: 52vh;
+    }
+
+    #listappel .ibox-title h5 {
+        font-size: 14px;
+    }
+
+    #listappel .btn-group a {
+        font-size: 13px;
+        padding: 8px 4px;
+    }
+
+    /* -------- encart d'information double-clic -------- */
+    #geoinaoDblclickHint {
+        top: 10px;
+        max-width: calc(100% - 20px);
+        white-space: normal;
+        font-size: 12px;
+        border-radius: 14px;
+        padding: 10px 14px;
+    }
+
+    /* -------- boutons de carte : taille tactile -------- */
+    /* zoom + / - supprimés sur mobile : le pincement à deux doigts suffit
+       (gain de place à l'écran) */
+    .ol-zoom-in,
+    .ol-zoom-out {
+        display: none !important;
+    }
+
+    /* bouton « i » d'attribution masqué : les crédits figurent déjà
+       dans la ligne de pied de page */
+    .ol-attribution {
+        display: none !important;
+    }
+
+    /* outil de mesure : petites pastilles discrètes, en haut à droite
+       mais sous le bouton de rotation (visible dès que la carte pivote,
+       il occupe l'angle) pour éviter toute superposition */
+    .ol-zoom {
+        left: auto !important;
+        right: 10px !important;
+        top: 62px !important;
+    }
+
+    .ol-zoom button {
+        display: block;
+        width: 40px !important;
+        height: 40px !important;
+        margin: 0 0 8px 0 !important;
+        font-size: 15px !important;
+        color: #676a6c !important;
+        background: rgba(255, 255, 255, 0.82) !important;
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    }
+
+    .ol-zoom button:active {
+        background: #1c84c6 !important;
+        color: #ffffff !important;
+    }
+
+    /* pastille GPS visible sur mobile : la règle desktop (display none
+       !important) n'est pas sous media query, il faut ici une règle
+       équivalente pour la contrebalancer */
+    #geoloc {
+        display: block !important;
+    }
+
+    /* retour visuel : l'outil de mesure actif passe en bleu */
+    #mesureur.ol-measure-on,
+    .ol-zoom button.ol-measure-on {
+        background: #1c84c6 !important;
+        color: #ffffff !important;
+    }
+
+    /* pas d'autre contrôle de carte sur mobile : le pincement zoome,
+       la pastille de mesure et la corbeille sont stylées plus haut */
+
+    /* -------- pied de page : une ligne minuscule, badges masqués -------- */
+    .footer {
+        padding: 4px 6px 3px 6px !important;
+        font-size: 9px !important;
+        line-height: 1.3;
+        color: #676a6c;
+        background: transparent !important;
+        border-top: none !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .footer .pull-right {
+        display: none !important;
+    }
+
+    .footer div {
+        white-space: nowrap;
+    }
 </style>
 
 <div class="footer">
     <div class="pull-right">
-        <strong>sources :</strong>
+        <strong>Sources :</strong>
         <span class="badge badge-primary">AOC/IGP INAO</span> &
-        <span class="badge badge-success">fonds cartos IGN </span>
+        <span class="badge badge-success">Fonds cartographiques Géoplateforme / IGN</span> &
+        <span class="badge badge-info">© OpenStreetMap contributors</span>
 
     </div>
     <div>
-        <strong>Copyright</strong> INAO &copy; 2018 Application de visualisation des
-        <strong>Aires de production</strong> 
+        <strong>Copyright</strong> INAO &copy; 2018-2027 — Application de visualisation des
+        <strong>Aires de production</strong> — mise à jour 2027
     </div>
 </div>
 
@@ -102,6 +628,24 @@
 
 <div id="right-sidebar">
     <div class="sidebar-container">
+
+        <!-- emplacements mobiles : sur smartphone, le script y déplace la
+             recherche d'appellation (venant de la barre de titre) et la
+             recherche avancée (#popup). Sur desktop ils restent vides et
+             invisibles : l'interface d'origine est conservée. -->
+        <div id="geoinaoDockViewTabs">
+            <button type="button" class="geoinao-view-btn active" data-geoinao-view="couches">Couches</button>
+            <button type="button" class="geoinao-view-btn" data-geoinao-view="fonds">Fonds de carte</button>
+            <button type="button" class="geoinao-view-btn" data-geoinao-view="recherche">Recherche</button>
+        </div>
+        <div id="geoinaoMobileSearchTabs">
+            <button type="button" class="geoinao-seg-btn active" data-geoinao-mode="appellation">Appellation</button>
+            <button type="button" class="geoinao-seg-btn" data-geoinao-mode="commune">Commune</button>
+            <button type="button" class="geoinao-seg-btn" data-geoinao-mode="parcelle">Parcelle</button>
+        </div>
+        <div id="geoinaoDockSearchSlot"></div>
+        <div id="geoinaoDockAdvancedSlot"></div>
+
         <ul class="nav nav-tabs navs-2">
             <li class="active">
                 <a data-toggle="tab" href="#tab-1">
@@ -239,13 +783,124 @@
         var $toggle = $('#geoinaoSidebarToggle');
         var $icon = $('#geoinaoSidebarToggleIcon');
 
+        /** écran tactile étroit (smartphone) : dock en bottom sheet */
+        function isMobileLayout() {
+            return window.matchMedia('(max-width: 768px)').matches;
+        }
+
+        /* exposée au reste de l'application : sur mobile, la fenêtre
+           flottante de recherche avancée n'existe pas (intégrée au dock) */
+        window.geoinaoIsMobile = isMobileLayout;
+
+        /* -------- adaptation desktop / mobile de l'interface --------
+           Sur mobile : la barre de titre est masquée (CSS) ; on déplace la
+           recherche d'appellation (.searchGroup1) et la recherche avancée
+           (#popup) dans les emplacements du dock. Les gestionnaires
+           (typeahead, formulaires) suivent les éléments déplacés.
+           Sur desktop : tout est remis à sa place d'origine. */
+        var layoutMode = null;
+
+        /* -------- dock mobile : bascule Recherche / Couches / Fonds --------
+           En vue « Recherche » : sélecteur segmenté + champs de recherche.
+           En vue « Couches » : les appellations chargées uniquement.
+           En vue « Fonds de carte » : les fonds WMS, sans avoir à faire
+           défiler la liste des appellations déjà chargées.
+           Masquage via .geoinao-hidden (les CSS mobiles forcent l'affichage
+           avec !important, un style inline serait ignoré). */
+        function setMobileDockView(view) {
+            mobileDockView = view;
+            $('#geoinaoDockViewTabs .geoinao-view-btn').removeClass('active');
+            $('#geoinaoDockViewTabs .geoinao-view-btn[data-geoinao-view="' + view + '"]').addClass('active');
+            var $recherche = $('#geoinaoMobileSearchTabs, #geoinaoDockSearchSlot, #geoinaoDockAdvancedSlot');
+            var $tabCouches = $('#right-sidebar #tab-1');
+            var $tabFonds = $('#right-sidebar #tab-3');
+            $recherche.toggleClass('geoinao-hidden', view !== 'recherche');
+            $tabCouches.toggleClass('geoinao-hidden', view !== 'couches');
+            $tabFonds.toggleClass('geoinao-hidden', view !== 'fonds');
+        }
+
+        $('#geoinaoDockViewTabs').on('click', '.geoinao-view-btn', function () {
+            setMobileDockView($(this).data('geoinao-view'));
+        });
+
+        /* -------- outil de recherche mobile unifié --------
+           Le sélecteur segmenté (Appellation / Commune / Parcelle) bascule
+           entre la recherche d'appellation (champ #search) et la recherche
+           avancée (#popup arrimé au dock) : le sélecteur déroulant
+           #searchChooser est piloté programmatiquement, le formulaire
+           correspondant se charge via son gestionnaire habituel.
+           Masquage via la classe .geoinao-hidden : les CSS mobiles forcent
+           l'affichage avec !important, un style inline serait ignoré. */
+        /* vue courante du dock (couches / fonds / recherche) : le mode de
+           recherche doit la respecter, sinon le champ d'appellation
+           réapparaissait dans la vue Couches à la première ouverture */
+        var mobileDockView = 'couches';
+
+        function setMobileSearchMode(mode) {
+            $('#geoinaoMobileSearchTabs .geoinao-seg-btn').removeClass('active');
+            $('#geoinaoMobileSearchTabs .geoinao-seg-btn[data-geoinao-mode="' + mode + '"]').addClass('active');
+            /* les champs de recherche ne sont visibles QUE dans la vue
+               « Recherche » : le mode choisi répartit ensuite entre le champ
+               d'appellation et la recherche avancée (commune / parcelle) */
+            var inRecherche = mobileDockView === 'recherche';
+            $('#geoinaoDockSearchSlot').toggleClass('geoinao-hidden', !inRecherche || mode !== 'appellation');
+            $('#geoinaoDockAdvancedSlot').toggleClass('geoinao-hidden', !inRecherche || mode === 'appellation');
+            if (!inRecherche) {
+                return;
+            }
+            if (mode === 'appellation') {
+                setTimeout(function () { $('#search').focus(); }, 100);
+            } else {
+                /* charge le formulaire commune ou parcelle et place le
+                   curseur dans le champ (comportement habituel du sélecteur) */
+                $('#searchChooser').val(mode).trigger('change');
+            }
+        }
+
+        $('#geoinaoMobileSearchTabs').on('click', '.geoinao-seg-btn', function () {
+            setMobileSearchMode($(this).data('geoinao-mode'));
+        });
+
+        function applyLayout() {
+            var mobile = isMobileLayout();
+            if (mobile === layoutMode) {
+                return;
+            }
+            layoutMode = mobile;
+            if (mobile) {
+                $('#geoinaoDockSearchSlot').append($('.searchGroup1'));
+                $('#geoinaoDockAdvancedSlot').append($('#popup'));
+                $('#popup').addClass('geoinao-docked');
+                /* vues et modes de recherche initiaux */
+                setMobileDockView('couches');
+                setMobileSearchMode('appellation');
+            } else {
+                $('.recherche').append($('.searchGroup1'));
+                $('#popup').appendTo($('.ol-overlaycontainer'));
+                $('#popup').removeClass('geoinao-docked').css('display', 'none');
+            }
+            setTimeout(function () {
+                if (typeof map !== 'undefined' && map && map.updateSize) {
+                    map.updateSize();
+                }
+            }, 350);
+        }
+
         /** applique l'état ouvert/rabattu, redimensionne le cadre principal et place la poignée */
         function setSidebarOpen(open) {
             $sidebar.toggleClass('geoinao-closed', !open);
             $('body').toggleClass('geoinao-sidebar-open', open);
-            $toggle.css('right', open ? SIDEBAR_WIDTH + 'px' : '0');
-            $icon.removeClass('fa-chevron-right fa-chevron-left')
-                 .addClass(open ? 'fa-chevron-right' : 'fa-chevron-left');
+            if (isMobileLayout()) {
+                /* mobile : bouton flottant centré en bas, flèches verticales */
+                $toggle.css({ right: '', left: '50%' });
+                $icon.removeClass('fa-chevron-right fa-chevron-left fa-chevron-up fa-chevron-down')
+                     .addClass(open ? 'fa-chevron-down' : 'fa-chevron-up');
+            } else {
+                /* desktop : comportement inchangé (poignée latérale) */
+                $toggle.css({ left: '', right: open ? SIDEBAR_WIDTH + 'px' : '0' });
+                $icon.removeClass('fa-chevron-right fa-chevron-left fa-chevron-up fa-chevron-down')
+                     .addClass(open ? 'fa-chevron-right' : 'fa-chevron-left');
+            }
             try {
                 window.localStorage.setItem(STORAGE_KEY, open ? '1' : '0');
             } catch (e) { /* stockage indisponible : on ignore */ }
@@ -257,17 +912,47 @@
             }, 350);
         }
 
+        /* rotation / redimensionnement : on réapplique l'état courant
+           pour repositionner la poignée selon le mode (desktop / mobile) */
+        $(window).on('resize', function () {
+            applyLayout();
+            setSidebarOpen(!$sidebar.hasClass('geoinao-closed'));
+        });
+
         $toggle.on('click', function () {
             setSidebarOpen($sidebar.hasClass('geoinao-closed'));
         });
 
-        /* état initial : ouvert par défaut au premier chargement,
-           puis état mémorisé par l'utilisateur */
+        /** API publique : rabattre le dock (notamment avant un zoom,
+            pour rendre la carte visible sur mobile) */
+        window.geoinaoCloseSidebar = function () {
+            if (!$sidebar.hasClass('geoinao-closed')) {
+                setSidebarOpen(false);
+            }
+        };
+
+        /** API publique : ouvrir le dock depuis le reste de l'application
+            (notamment quand une couche est ajoutée) */
+        window.geoinaoOpenSidebar = function () {
+            /* sur mobile, une couche vient d'être ajoutée : on ouvre le dock
+               directement sur la vue « Couches » pour la montrer */
+            if (isMobileLayout()) {
+                setMobileDockView('couches');
+            }
+            if ($sidebar.hasClass('geoinao-closed')) {
+                setSidebarOpen(true);
+            }
+        };
+
+        /* état initial : desktop -> ouvert par défaut au premier chargement ;
+           mobile -> rabattu pour ne pas couvrir la carte.
+           Puis état mémorisé par l'utilisateur */
         var memo = null;
         try {
             memo = window.localStorage.getItem(STORAGE_KEY);
         } catch (e) { /* ignore */ }
-        setSidebarOpen(memo === null ? true : memo === '1');
+        applyLayout();
+        setSidebarOpen(memo === null ? !isMobileLayout() : memo === '1');
     });
 </script>
 

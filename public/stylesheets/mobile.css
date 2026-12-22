@@ -1,0 +1,8 @@
+/* ==========================================================================
+   GeoINAO — Interface smartphone
+   Les règles mobiles (dock en bottom sheet, poignée flottante, champs
+   tactiles, encarts, fenêtre d'interrogation, boutons de carte) sont dans
+   le bloc <style media="max-width: 768px"> de foot.ejs, chargé en dernier
+   pour gagner la cascade des !important communs avec le style desktop.
+   La barre de titre a été supprimée : le logo INAO flotte sur la carte.
+   ========================================================================== */

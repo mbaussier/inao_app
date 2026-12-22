@@ -42,6 +42,33 @@
         color: #ed5565;
         background: rgba(0, 0, 0, 0.06);
     }
+
+    /* logo INAO flottant sur la carte : interface mobile uniquement
+       (sur desktop, le logo reste dans la barre de titre) */
+    #geoinaoLogoFloat {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 2400;
+        display: none; /* desktop : caché, la barre de titre affiche le logo */
+        align-items: center;
+        padding: 5px 10px 5px 8px;
+        background: rgba(255, 255, 255, 0.9);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    #geoinaoLogoFloat img {
+        height: 32px;
+        display: block;
+    }
+
+    #geoinaoLogoFloat:hover {
+        background: rgba(255, 255, 255, 1);
+    }
 </style>
 
 <!-- Page principale de l'application, on inclut ici l'entete et le pied, c'est également ici qu'on déclare la carte -->
@@ -52,6 +79,12 @@
 <div class="container-fluid carte">
     <!--wrapper wrapper-content-->
     <div id="map" class="row">
+
+        <!-- logo INAO flottant (interface mobile) : la barre de titre,
+             présente sur desktop, est masquée sur smartphone -->
+        <a href="https://www.inao.gouv.fr/" target="_blank" id="geoinaoLogoFloat" title="INAO — Institut national de l'origine et de la qualité">
+            <img src="/images/Configuration_inao_logo.png" alt="INAO">
+        </a>
 
         <!-- encart d'information : rappelle, au clic simple sur la carte,
              que le double-clic analyse les délimitations présentes à un endroit -->
@@ -188,7 +221,9 @@
         padding: 0 !important;
     }
 
-    /* carte "verre dépoli" à la manière d'un panneau macOS */
+    /* carte "verre dépoli" à la manière d'un panneau macOS.
+       overflow visible : les listes déroulantes (autocomplete) doivent
+       pouvoir dépasser du panneau pour rester lisibles */
     #popup .geoinao-search-panel {
         background: rgba(255, 255, 255, 0.92);
         -webkit-backdrop-filter: blur(14px);
@@ -196,7 +231,7 @@
         border: 1px solid rgba(0, 0, 0, 0.08);
         border-radius: 14px;
         box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.08);
-        overflow: hidden;
+        overflow: visible;
         animation: geoinaoPanelIn 0.28s cubic-bezier(0.32, 0.72, 0.35, 1);
     }
 
@@ -248,11 +283,29 @@
         color: #ed5565;
     }
 
-    /* corps : zone de saisie + résultats, avec ascenseur si besoin */
+    /* corps : zone de saisie + résultats.
+       Pas d'ascenseur ici : il couperait les listes déroulantes ;
+       seuls les résultats (#popup .tailleur) défilent en interne */
     #popup .geoinao-search-body {
         padding: 14px 16px 16px 16px;
-        max-height: calc(100vh - 140px);
+        max-height: none;
+        overflow: visible;
+    }
+
+    /* listes déroulantes d'autocomplete : elles dépassent du panneau,
+       restent au-dessus de la carte et défilent si longues */
+    #popup ul.typeahead {
+        max-height: 320px;
         overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        font-size: 13px;
+    }
+
+    #popup ul.typeahead li > a {
+        padding: 6px 12px;
     }
 
     /* champs et sélecteur modernisés */
@@ -432,4 +485,11 @@
 </button>
 <button  id="supprimeur" style="display:none" >
     <i class="fa fa-trash"></i>
+</button>
+
+<!-- bouton de localisation GPS : affiche la position de l'utilisateur
+     (pastille bleue + cercle de précision), déplacé dans les contrôles
+     OpenLayers par showMapButtons(). Interface mobile. -->
+<button id="geoloc" style="display:none" title="Afficher ma position GPS">
+    <i class="fa fa-location-arrow"></i>
 </button>

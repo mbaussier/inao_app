@@ -48,7 +48,15 @@ var map = new ol.Map({
   target: 'map',
   renderer: 'canvas', //canvas,WebGL,DOM
   view: view,
+  /* rotation : uniquement au pincement à DEUX doigts bien tourné.
+     La rotation par défaut (PinchRotate) est trop sensible : elle se
+     déclenchait quasiment dès que deux doigts touchaient l'écran, y
+     compris lors d'un simple zoom. On la remplace par la même
+     interaction avec un seuil d'angle élevé : il faut tordre les
+     doigts d'un angle net (~35°) avant que la carte ne pivote. */
+  interactions: ol.interaction.defaults({ pinchRotate: false })
 });
+map.addInteraction(new ol.interaction.PinchRotate({ threshold: 0.6 }));
 
 /* le double-clic sert désormais à l'interrogation (analyse des
    délimitations présentes à un endroit) : on désactive le zoom
@@ -217,72 +225,137 @@ var pointerMoveHandler = function (evt) {
       helpMsg = continuePolygonMsg;
       tooltipCoord = geom.getInteriorPoint().getCoordinates();
     }
-    measureTooltipElement.innerHTML = output;
-    measureTooltip.setPosition(tooltipCoord);
+    /* garde-fous : les étiquettes peuvent être absentes (outil arrêté) */
+    if (measureTooltipElement) {
+      measureTooltipElement.innerHTML = output;
+    }
+    if (measureTooltip) {
+      measureTooltip.setPosition(tooltipCoord);
+    }
   }
 
-  helpTooltipElement.innerHTML = helpMsg;
-  helpTooltip.setPosition(evt.coordinate);
+  if (helpTooltipElement) {
+    helpTooltipElement.innerHTML = helpMsg;
+  }
+  if (helpTooltip) {
+    helpTooltip.setPosition(evt.coordinate);
+  }
 };
 
 
-var type = "Polygon";
-var draw = new ol.interaction.Draw({
-  source: source,
-  type: (type),
-  style: new ol.style.Style({
-    fill: new ol.style.Fill({
-      color: 'rgba(255, 255, 255, 0.4)'
-    }),
-    stroke: new ol.style.Stroke({
-      color: 'rgba(0, 0, 0, 1)',
-      lineDash: [10, 10],
-      width: 2
-    }),
-    image: new ol.style.Circle({
-      radius: 5,
-      stroke: new ol.style.Stroke({
-        color: 'rgba(0, 0, 0, 0.7)'
-      }),
+/** création d'une interaction de dessin neuve : chaque session de mesure
+    repart d'un état vierge, sans gestionnaires ni tracés résiduels */
+function createDrawInteraction() {
+  return new ol.interaction.Draw({
+    source: source,
+    type: "Polygon",
+    style: new ol.style.Style({
       fill: new ol.style.Fill({
         color: 'rgba(255, 255, 255, 0.4)'
+      }),
+      stroke: new ol.style.Stroke({
+        color: 'rgba(0, 0, 0, 1)',
+        lineDash: [10, 10],
+        width: 2
+      }),
+      image: new ol.style.Circle({
+        radius: 5,
+        stroke: new ol.style.Stroke({
+          color: 'rgba(0, 0, 0, 0.7)'
+        }),
+        fill: new ol.style.Fill({
+          color: 'rgba(255, 255, 255, 0.4)'
+        })
       })
     })
-  })
-});
+  });
+}
 
+var draw = null; /* instance courante, créée à chaque activation */
 
+/** active l'outil de mesure : interaction neuve, étiquettes vierges,
+    interrogation suspendue (le double-clic finalise le tracé) */
 function addInteraction() {
   map.un("dblclick", mapOnClick);
   map.un("singleclick", showDblclickHint);
 
+  if (draw) {
+    map.removeInteraction(draw);
+  }
+  draw = createDrawInteraction();
+
   createHelpTooltip();
   createMeasureTooltip();
+
   map.addInteraction(draw);
   // curseur en croix : on attend un clic pour poser un sommet
   map.getViewport().style.cursor = 'crosshair';
-  // la finalisation se fait au double-clic (comportement natif ol.interaction.Draw)
-  draw.on('drawstart',
-    function (evt) {
-      map.un("dblclick", mapOnClick);
-      map.un("singleclick", showDblclickHint);
-      // set sketch
-      sketch = evt.feature;
-    }, this);
-  map.on('pointermove', pointerMoveHandler);
-  draw.on('drawend',
-    function (evt) {
-      measureTooltipElement.className = 'tooltip tooltip-static';
-      measureTooltip.setOffset([0, -7]);
-      // rappel de suppression dans l'infobulle
-      measureTooltipElement.innerHTML += '<br /><small><i>Cliquez sur l’icône corbeille pour supprimer les calculs d’aire</i></small>';
-      // unset sketch
-      sketch = null;
-      // unset tooltip so that a new one can be created
-      measureTooltipElement = null;
-      createMeasureTooltip();
-    }, this);
 
+  draw.on('drawstart', function (evt) {
+    map.un("dblclick", mapOnClick);
+    map.un("singleclick", showDblclickHint);
+    // set sketch
+    sketch = evt.feature;
+    /* l'aire s'affiche et se met à jour à chaque sommet posé : branché
+       sur les changements de la géométrie, cela fonctionne aussi bien
+       au doigt (mobile) qu'à la souris (desktop), contrairement au
+       seul évènement pointermove, inexistant sur écran tactile */
+    evt.feature.getGeometry().on('change', function (e) {
+      var geom = e.target;
+      if (geom instanceof ol.geom.Polygon) {
+        if (measureTooltipElement) {
+          measureTooltipElement.innerHTML = formatArea(geom);
+        }
+        if (measureTooltip) {
+          measureTooltip.setPosition(geom.getInteriorPoint().getCoordinates());
+        }
+      }
+    });
+  });
+
+  map.on('pointermove', pointerMoveHandler);
+
+  draw.on('drawend', function (evt) {
+    // surface finale : on l'écrit explicitement dans l'étiquette
+    var aireFinale = formatArea(evt.feature.getGeometry());
+    if (measureTooltipElement) {
+      measureTooltipElement.innerHTML = aireFinale;
+    }
+    // l'étiquette de la mesure terminée devient statique (orange)
+    measureTooltipElement.className = 'tooltip tooltip-static';
+    measureTooltip.setOffset([0, -7]);
+    // rappel de suppression dans l'infobulle
+    measureTooltipElement.innerHTML += '<br /><small><i>Cliquez sur l’icône corbeille pour supprimer les calculs d’aire</i></small>';
+    // unset sketch
+    sketch = null;
+    // unset tooltip so that a new one can be created
+    measureTooltipElement = null;
+    createMeasureTooltip();
+  });
+}
+
+/** désactive proprement l'outil : interaction retirée, étiquettes et
+    gestionnaires nettoyés, interrogation rétablie */
+function stopMeasure() {
+  if (draw) {
+    map.removeInteraction(draw);
+    draw = null;
+  }
+  map.un('pointermove', pointerMoveHandler);
+  if (helpTooltip) {
+    map.removeOverlay(helpTooltip);
+    helpTooltip = null;
+  }
+  if (measureTooltip) {
+    map.removeOverlay(measureTooltip);
+    measureTooltip = null;
+  }
+  helpTooltipElement = null;
+  measureTooltipElement = null;
+  map.getViewport().style.cursor = '';
+  // on rétablit l'interrogation au double-clic et l'encart d'information
+  map.on("dblclick", mapOnClick);
+  map.on("singleclick", showDblclickHint);
 }
 map.addLayer(vector);
 vector.setZIndex(100);
@@ -362,33 +435,174 @@ var formatArea = function (polygon) {
   return output;
 };
 
+/* ==========================================================================
+ * LOCALISATION GPS (interface mobile)
+ * Une pastille bleue + un cercle de précision affichent la position de
+ * l'utilisateur. La carte se cale sur la position au premier pointage
+ * fixe, puis recentre automatiquement si l'utilisateur sort de la vue.
+ * Le suivi s'arrête d'un second clic sur le bouton.
+ * ========================================================================== */
+var geolocWatchId = null;
+var geolocLayer = null;
+var geolocPositionFeature = null;
+var geolocAccuracyFeature = null;
+var geolocActive = false;
+var geolocCentered = false;
+
+function geolocToast(message, type) {
+  if (window.toastr) {
+    toastr[type || 'warning'](message, 'GPS', { timeOut: 10000 });
+  } else {
+    alert(message);
+  }
+}
+
+/** position reçue : mise à jour de la pastille et du cercle de précision,
+    calage de la carte au premier pointage, recentrage si l'on sort de la vue */
+function geolocHandlePosition(pos) {
+  var view = map.getView();
+  var coord = ol.proj.transform(
+    [pos.coords.longitude, pos.coords.latitude],
+    'EPSG:4326',
+    view.getProjection()
+  );
+  if (geolocPositionFeature) {
+    geolocPositionFeature.setGeometry(new ol.geom.Point(coord));
+  }
+  if (geolocAccuracyFeature && pos.coords.accuracy > 0) {
+    geolocAccuracyFeature.setGeometry(new ol.geom.Circle(coord, pos.coords.accuracy));
+  }
+
+  /* premier pointage fixe : la carte se cale sur la position */
+  if (!geolocCentered) {
+    geolocCentered = true;
+    view.setCenter(coord);
+    if (view.getZoom() < 14) {
+      view.setZoom(15);
+    }
+    return;
+  }
+  /* ensuite : recentrage seulement si la position sort de la vue */
+  var extent = view.calculateExtent(map.getSize());
+  if (!ol.extent.containsCoordinate(extent, coord)) {
+    view.setCenter(coord);
+  }
+}
+
+/** erreur de géolocalisation : le code d'erreur exact (API navigateur
+    directe, sans passer par ol.Geolocation qui le masque) permet de
+    donner le bon conseil à l'utilisateur */
+function geolocHandleError(err) {
+  var msg;
+  if (err && err.code === 1) {
+    /* PERMISSION_DENIED : le navigateur a mémorisé un refus pour ce site */
+    msg = 'Géolocalisation refusée pour ce site. Réautorisez-la : iOS : Réglages > Safari > Position (ou touchez « aA » dans la barre d\'adresse) ; Android : cadenas dans la barre d\'adresse > Autorisations > Position. Puis réessayez.';
+  } else if (err && err.code === 3) {
+    /* TIMEOUT */
+    msg = 'Délai dépassé : la position n\'a pas été obtenue. Réessayez, idéalement à ciel ouvert.';
+  } else {
+    /* POSITION_UNAVAILABLE (2) ou autre : services de localisation de l'appareil */
+    msg = 'Position indisponible : vérifiez que les services de localisation de l\'appareil sont activés (et que le GPS est bien disponible), puis réessayez.';
+  }
+  stopGeolocation();
+  $('#geoloc').removeClass('ol-measure-on');
+  geolocToast(msg);
+}
+
+function startGeolocation() {
+  if (!('geolocation' in navigator)) {
+    geolocToast('La géolocalisation n\'est pas disponible sur cet appareil.');
+    return;
+  }
+  /* la géolocalisation exige un contexte sécurisé (HTTPS ou localhost) */
+  var hostLocal = ['localhost', '127.0.0.1'].indexOf(location.hostname) !== -1;
+  if (window.isSecureContext === false || (location.protocol === 'http:' && !hostLocal)) {
+    geolocToast('La géolocalisation exige une connexion sécurisée : ouvrez le site en https.');
+    return;
+  }
+
+  var source = new ol.source.Vector();
+  geolocLayer = new ol.layer.Vector({ source: source });
+  geolocLayer.setZIndex(200);
+  map.addLayer(geolocLayer);
+
+  /* pastille de position : point bleu bordé de blanc */
+  geolocPositionFeature = new ol.Feature();
+  geolocPositionFeature.setStyle(new ol.style.Style({
+    image: new ol.style.Circle({
+      radius: 8,
+      fill: new ol.style.Fill({ color: '#1c84c6' }),
+      stroke: new ol.style.Stroke({ color: '#ffffff', width: 3 })
+    })
+  }));
+
+  /* cercle de précision autour de la position */
+  geolocAccuracyFeature = new ol.Feature();
+  geolocAccuracyFeature.setStyle(new ol.style.Style({
+    fill: new ol.style.Fill({ color: 'rgba(28, 132, 198, 0.15)' }),
+    stroke: new ol.style.Stroke({ color: 'rgba(28, 132, 198, 0.6)', width: 1 })
+  }));
+
+  source.addFeatures([geolocAccuracyFeature, geolocPositionFeature]);
+
+  geolocWatchId = navigator.geolocation.watchPosition(
+    geolocHandlePosition,
+    geolocHandleError,
+    {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: 20000
+    }
+  );
+  geolocActive = true;
+  geolocToast('Recherche de votre position…', 'info');
+}
+
+function stopGeolocation() {
+  if (geolocWatchId != null) {
+    navigator.geolocation.clearWatch(geolocWatchId);
+    geolocWatchId = null;
+  }
+  if (geolocLayer) {
+    map.removeLayer(geolocLayer);
+    geolocLayer = null;
+  }
+  geolocPositionFeature = null;
+  geolocAccuracyFeature = null;
+  geolocActive = false;
+  geolocCentered = false;
+}
+
+function geolocOnclick() {
+  if (!geolocActive) {
+    startGeolocation();
+  } else {
+    stopGeolocation();
+  }
+  $('#geoloc').toggleClass('ol-measure-on', geolocActive);
+}
+
 function supprimeurOnclick(evt) {
-  $("#popup").css("display", "none");
   source.clear();
   vectorSource.clear();
-  map.removeInteraction(draw);
-  map.removeOverlay(helpTooltip);
-  map.getViewport().style.cursor = '';
+  /* étiquettes statiques des mesures passées */
   $(".tooltip-static").detach();
-
-  map.on("dblclick", mapOnClick);
-  map.on("singleclick", showDblclickHint);
+  /* l'outil de mesure s'arrête proprement */
   compteur = false;
+  stopMeasure();
+  $('#mesureur').removeClass('ol-measure-on');
   $("#listappel").css("display", "none");
 }
 
 function mesureurOnclick(evt) {
   if (!compteur) {
-
     addInteraction();
   }
   else {
-    map.removeOverlay(helpTooltip);
-    map.removeInteraction(draw);
-    map.getViewport().style.cursor = '';
-    map.on("dblclick", mapOnClick);
-    map.on("singleclick", showDblclickHint);
-
+    stopMeasure();
   }
   compteur = !compteur;
+  /* retour visuel : la pastille de mesure reste bleue tant que l'outil
+     est actif (style défini côté mobile dans foot.ejs) */
+  $('#mesureur').toggleClass('ol-measure-on', compteur);
 }
